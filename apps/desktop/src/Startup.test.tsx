@@ -229,7 +229,8 @@ it('shows that scanning and patch installation are local before setting up a key
   expect(button('导入补丁')).toBeEnabled()
   await user.click(button('选择游戏'))
   expect(screen.getByText('Train')).toBeVisible()
-  expect(button('配置 API')).toBeEnabled()
+  // The game title appears before the asynchronous local memory check settles.
+  await waitFor(() => expect(button('配置 API')).toBeEnabled())
   expect(translate).not.toHaveBeenCalled()
   expect(analyze).not.toHaveBeenCalled()
 })

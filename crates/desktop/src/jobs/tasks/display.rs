@@ -7,6 +7,7 @@ const PAGE: usize = 256;
 
 #[derive(Debug, Default, Serialize)]
 pub struct DisplayCoverage {
+    pub page: usize,
     pub covered: usize,
     pub unchanged: usize,
     pub missing: usize,
@@ -120,26 +121,47 @@ fn suggest<'a>(ctx: &Context<'a>, key: &str, size: bool) -> (&'static str, &'a s
 }
 
 pub(super) fn audit(s: &Selection, patch: &ParsedPatch) -> DisplayCoverage {
+    page_audit(s, patch, 0)
+}
+
+fn page_audit(s: &Selection, patch: &ParsedPatch, page: usize) -> DisplayCoverage {
     let old = &patch.translations;
-    let mut report = DisplayCoverage::default();
+    let mut report = DisplayCoverage {
+        page,
+        ..Default::default()
+    };
     let dynamic: HashSet<_> = s.compatibility.flow.display_keys().collect();
     let mut known = HashSet::new();
     let mut ui = BTreeMap::new();
     let mut contexts: HashMap<String, Context> = HashMap::new();
-    let mut size_lines: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut sizes: HashMap<&str, [Vec<usize>; 4]> = HashMap::new();
+    let mut duplicates = HashSet::new();
     for e in s.entries.iter() {
         let src = e.source.as_str();
         let first = known.insert(src);
         if e.kind == Kind::Interface || dynamic.contains(src) {
             ui.entry(src).or_insert(e);
-            if src.eq_ignore_ascii_case("text size") {
-                size_lines.entry(&e.file).or_default().push(e.line);
+            if !first {
+                duplicates.insert(src);
+            }
+            if let Some(i) = ["TEXT SIZE", "SMALL", "NORMAL", "LARGE"]
+                .iter()
+                .position(|k| src.eq_ignore_ascii_case(k))
+            {
+                sizes.entry(&e.file).or_default()[i].push(e.line);
+            }
+            if !old.contains_key(src) {
+                contexts.entry(src.to_ascii_uppercase()).or_default();
             }
         }
-        let ctx = contexts.entry(src.to_ascii_uppercase()).or_default();
-        ctx.mixed |= e.kind != Kind::Interface;
-        if first {
-            if let Some(value) = old.get(src) {
+    }
+    // Only missing UI keys need a case-insensitive index. Don't retain
+    // an uppercase copy of the entire game to look up short labels.
+    let max = contexts.keys().map(String::len).max().unwrap_or_default();
+    for e in s.entries.iter().filter(|e| e.source.len() <= max) {
+        if let Some(ctx) = contexts.get_mut(&e.source.to_ascii_uppercase()) {
+            ctx.mixed |= e.kind != Kind::Interface;
+            if let Some(value) = old.get(&e.source) {
                 ctx.different |= ctx.target.is_some_and(|t| t != value);
                 ctx.target = Some(value);
             }
@@ -150,9 +172,12 @@ pub(super) fn audit(s: &Selection, patch: &ParsedPatch) -> DisplayCoverage {
     if old.keys().any(|k| !known.contains(k.as_str())) {
         report.blocked = "现有补丁含本次扫描以外的原文，请先核对游戏版本，未修改补丁。";
     }
-    for lines in size_lines.values_mut() {
-        lines.sort_unstable();
+    for group in sizes.values_mut() {
+        for lines in group {
+            lines.sort_unstable();
+        }
     }
+    let mut missing = Vec::new();
     for (src, e) in ui {
         if let Some(t) = old.get(src) {
             if t == src {
@@ -164,10 +189,21 @@ pub(super) fn audit(s: &Selection, patch: &ParsedPatch) -> DisplayCoverage {
         }
         report.missing += 1;
         let key = src.to_ascii_uppercase();
-        let size = size_lines.get(e.file.as_str()).is_some_and(|lines| {
-            let end = lines.partition_point(|line| *line <= e.line);
-            end > 0 && e.line - lines[end - 1] <= 32
-        });
+        // No size inference from a single nearby heading or a reused key.
+        let size = !duplicates.contains(src)
+            && sizes.get(e.file.as_str()).is_some_and(|group| {
+                let end = group[0].partition_point(|line| *line <= e.line);
+                if end == 0 {
+                    return false;
+                }
+                let title = group[0][end - 1];
+                e.line - title <= 32
+                    && group[1..].iter().all(|lines| {
+                        lines
+                            .get(lines.partition_point(|line| *line < title))
+                            .is_some_and(|line| *line - title <= 32)
+                    })
+            });
         let (kind, target) = suggest(&contexts[&key], &key, size);
         match kind {
             "reuse" => report.reused += 1,
@@ -175,27 +211,51 @@ pub(super) fn audit(s: &Selection, patch: &ParsedPatch) -> DisplayCoverage {
             "conflict" => report.conflicts += 1,
             _ => report.pending += 1,
         }
-        report.rows.push(DisplayRow {
-            source: src.into(),
-            target: target.into(),
+        missing.push((
+            target.is_empty(),
+            e.file.as_str(),
+            e.line,
+            src,
             kind,
-            file: e.file.clone(),
-            line: e.line,
-        });
+            target,
+        ));
     }
-    report.rows.sort_by(|a, b| {
-        (a.target.is_empty(), &a.file, a.line, &a.source).cmp(&(
-            b.target.is_empty(),
-            &b.file,
-            b.line,
-            &b.source,
-        ))
-    });
-    report.rows.truncate(PAGE);
+    missing.sort_unstable();
+    report.rows = missing
+        .into_iter()
+        .skip(page.saturating_mul(PAGE))
+        .take(PAGE)
+        .map(|(_, file, line, source, kind, target)| DisplayRow {
+            source: source.into(),
+            file: file.into(),
+            line,
+            kind,
+            target: target.into(),
+        })
+        .collect();
     report
 }
 
 impl Jobs {
+    pub fn display_page(&self, ticket: &str, page: usize) -> Result<DisplayCoverage, String> {
+        let selected = self.exclusive()?;
+        let s = selected.as_ref().ok_or(NO_GAME)?;
+        let (nonce, revision) = s.display_ticket.as_ref().ok_or(CHANGED)?;
+        if nonce != ticket || Some(*revision) != s.revision {
+            return Err(CHANGED.into());
+        }
+        let patch = s.game()?.read_patch()?;
+        if patch.revision != *revision {
+            return Err(CHANGED.into());
+        }
+        let mut result = page_audit(s, &patch, page);
+        if result.rows.is_empty() {
+            return Err("该页已不存在，请重新检查。".into());
+        }
+        result.ticket = nonce.clone();
+        Ok(result)
+    }
+
     pub fn repair_displays(
         &self,
         w: &Workspace,
@@ -203,7 +263,18 @@ impl Jobs {
         ticket: &str,
         edits: BTreeMap<String, String>,
     ) -> Result<integrity::Integrity, String> {
-        self.repair_displays_with(w, mode, ticket, edits, crate::replay::run)
+        self.repair_display_page(w, mode, ticket, edits, 0)
+    }
+
+    pub fn repair_display_page(
+        &self,
+        w: &Workspace,
+        mode: Option<&str>,
+        ticket: &str,
+        edits: BTreeMap<String, String>,
+        page: usize,
+    ) -> Result<integrity::Integrity, String> {
+        self.repair_displays_with(w, mode, ticket, edits, page, crate::replay::run)
     }
 
     pub(crate) fn repair_displays_with(
@@ -212,12 +283,13 @@ impl Jobs {
         mode: Option<&str>,
         ticket: &str,
         mut edits: BTreeMap<String, String>,
+        page: usize,
         run: impl FnOnce(&Game, &dyn Fn() -> bool) -> Result<crate::replay::Report, String>,
     ) -> Result<integrity::Integrity, String> {
         {
             let mut selected = self.exclusive()?;
             let s = selected.as_mut().ok_or(NO_GAME)?;
-            let (nonce, revision) = s.display_ticket.take().ok_or(CHANGED)?;
+            let (nonce, revision) = s.display_ticket.clone().ok_or(CHANGED)?;
             if nonce != ticket || Some(revision) != s.revision || edits.len() > PAGE {
                 return Err(CHANGED.into());
             }
@@ -227,7 +299,7 @@ impl Jobs {
                 if patch.revision != revision {
                     return Err(CHANGED.into());
                 }
-                let plan = audit(s, &patch);
+                let plan = page_audit(s, &patch, page);
                 if !plan.blocked.is_empty() {
                     return Err(plan.blocked.into());
                 }

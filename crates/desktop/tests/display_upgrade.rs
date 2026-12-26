@@ -63,7 +63,22 @@ fn offline_display_upgrade() {
     ] {
         assert_eq!(rows[k], v);
     }
-    assert!(jobs.patch_state(&w).unwrap().backups[0].compatible);
+    let backups = jobs.patch_state(&w).unwrap().backups;
+    assert!(backups[0].compatible);
+    let file = root.join("CosyCafe-0.14.2-zh.dlpatch");
+    let options = droplingo_desktop::jobs::tasks::patches::ExportOptions {
+        author: "Local".into(),
+        patch_version: "1.0.1".into(),
+        format: "dlpatch".into(),
+        terms: Vec::new(),
+    };
+    jobs.export_package(&w, &file, options).unwrap();
+    jobs.restore_patch(&w, &backups[0].id).unwrap();
+    assert!(game.read_patch().unwrap().translations == before);
+    let preview = jobs.preview_package(&file).unwrap();
+    jobs.install_package(&w, &file, &preview.digest, false)
+        .unwrap();
+    assert!(game.read_patch().unwrap().translations == rows);
     println!(
         "preserved={} installed={} missing={}",
         before.len(),
