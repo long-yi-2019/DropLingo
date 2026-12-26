@@ -1,6 +1,6 @@
 # DropLingo 版本记录
 
-[使用与复测](README.md) · [开发顺序](ROADMAP.md) · [设计依据](docs/architecture.md)
+[玩家手册](docs/guide.md) · [构建与复测](docs/development.md) · [开发顺序](ROADMAP.md) · [设计依据](docs/architecture.md)
 
 ## 0.8.8 · 2026-12-26 · 已交付，待验收
 
@@ -127,7 +127,7 @@
 2. 运行完整解压后的 `DropLingo.exe`，选择包内 `tests/releases/japanese/mixed`，打开[专家剧情记忆](docs/verification/v0.6/memory.png)，尝试补记事件并保存。扫描和修改配置不计费。
 3. 需要在线试用时，先核对[计价与预算](docs/verification/v0.6/budget.png)，用有权测试的副本启动[质量档](docs/verification/v0.6/quality.png)。默认不启用全文精校。可暂停、重开、续译并查看用量。快速档同设置重新汉化，可检查[本地复用](docs/verification/v0.6/reuse.png)。试玩后退出游戏再卸载汉化。
 
-**升级提示**　退出所有窗口，备份 `%LOCALAPPDATA%\DropLingo\workspaces`。模板已更新，旧任务需重建后才能继续 AI 翻译。原文未变时，先锁定需保留的专家译文。重建不卸载已安装的补丁。细节见[升级说明](README.md#续传与升级)。
+**升级提示**　退出所有窗口，备份 `%LOCALAPPDATA%\DropLingo\workspaces`。模板已更新，旧任务需重建后才能继续 AI 翻译。原文未变时，先锁定需保留的专家译文。重建不卸载已安装的补丁。细节见[升级说明](docs/guide.md#续传与升级)。
 
 ### 实测结果和限制
 
@@ -228,7 +228,7 @@ Windows 桌面版新增三档汉化、按场景组织的上下文和 SQLite 断�
 ### 两分钟验收
 
 1. 完整解压 `dist/DropLingo-0.3.0-windows-x64.zip`，运行 `DropLingo.exe`。无需 API 就能扫描。
-2. 依次拖入包内 `tests/releases/hello/archive` 和 `tests/releases/japanese/mixed`。预期分别为 1 和 2 个归档，各解析 1 个编译脚本、10 条待译文本。日文样例还应出现两条覆盖提示。可按 [README](README.md) 用离线词典安装和撤回。
+2. 依次拖入包内 `tests/releases/hello/archive` 和 `tests/releases/japanese/mixed`。预期分别为 1 和 2 个归档，各解析 1 个编译脚本、10 条待译文本。日文样例还应出现两条覆盖提示。可按 [玩家手册](docs/guide.md#cli-两分钟离线验收) 用离线词典安装和撤回。
 3. 本地另备 `dist/playtest-v0.3` 下两款可直接启动的游戏，已预装离线补丁。试玩版额外带有编译界面，因此扫描会显示 2 个编译脚本。可退出游戏、重新导入、卸载后再启动检查原文。老版试玩目录保留。
 
 | 扫描中可取消 | 读取归档后的摘要 |
@@ -298,7 +298,7 @@ Windows GNU 工具链编译，Rust 格式与 Clippy 检查、前端类型检查�
 
 ### 玩家验收
 
-1. 在 [README](README.md) 中按离线步骤扫描两款游戏、生成补丁再卸载。每款样例应找到 10 条原文，撤回后补丁文件消失。
+1. 在 [玩家手册](docs/guide.md#cli-两分钟离线验收) 中按离线步骤扫描两款游戏、生成补丁再卸载。每款样例应找到 10 条原文，撤回后补丁文件消失。
 2. 在本机 `dist/playtest` 启动《银月学院》和《夜班列车》。点“开始游戏”，观察人名、变量、换行以及两个选项，任选一条走到结局。想对照另一条路线时再开始一局。
 3. 记录读不通、漏译、遮挡或无法继续的具体场景。在线模型的质量需另行验证，样例中文来自手写词典。
 

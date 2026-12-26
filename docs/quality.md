@@ -75,7 +75,7 @@ python -X utf8 scripts/cache_trial.py --old target/v061-baseline/profile_v060.ex
 
 ## 本机复测
 
-在仓库根目录执行，依赖和 SDK 位置见 [README](../README.md)。以下命令均不发真实模型请求。
+在仓库根目录执行，依赖和 SDK 位置见 [开发指南](development.md#引擎回归与打包)。以下命令均不发真实模型请求。
 
 ```powershell
 . ./scripts/dev-env.ps1

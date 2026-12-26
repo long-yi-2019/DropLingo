@@ -511,6 +511,6 @@ CLI 的 `scan.occurrences` 和 `originalUnique` 分别是排除前出现数和�
 
 ## 变更时如何验证
 
-改提取逻辑先补静态语句测试，改服务先补本地 HTTP 模拟。改归档、编译脚本、补丁或字体时运行[发行布局回归](../scripts/test-distributions.py)，它会复用 [SDK 测试](../scripts/test-renpy.py)，在自制样例副本中加入[测试专用界面和断言](../tests/sdk/testcases.rpy)。具体命令见 [README](../README.md)。
+改提取逻辑先补静态语句测试，改服务先补本地 HTTP 模拟。改归档、编译脚本、补丁或字体时运行[发行布局回归](../scripts/test-distributions.py)，它会复用 [SDK 测试](../scripts/test-renpy.py)，在自制样例副本中加入[测试专用界面和断言](../tests/sdk/testcases.rpy)。具体命令见 [开发指南](development.md#引擎回归与打包)。
 
 改提示词时同步检查模板版本、输入预算和[旧任务恢复测试](../crates/desktop/src/jobs/tests/workflow.rs)。改术语和校对时，复跑[候选与分析](../crates/model/tests/glossary.rs)、[条件替换与诊断](../crates/model/tests/rules.rs)和[校对续传](../crates/desktop/src/jobs/tests/workflow/pipeline.rs)。涉及记忆、并发或费用时复跑[长篇检索](../crates/model/tests/long_memory.rs)、[复用与调度](../crates/desktop/src/jobs/tests/workflow/engine.rs)及[计量与补缺](../crates/model/tests/usage.rs)。日常测试不调用真实模型。独立的[评测工具](../crates/desktop/examples/prompt_lab.rs)用于比较提示词、记录用量和生成游戏验证词典。盲评流程、真实调用边界和游戏副本测试见[翻译质量评测](quality.md)。

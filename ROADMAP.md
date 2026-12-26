@@ -1,6 +1,6 @@
 # DropLingo 开发路线
 
-[项目说明](README.md) · [系统设计和流程图](docs/architecture.md) · [版本记录](CHANGELOG.md) · [迭代与维护](docs/process.md)
+[项目首页](README.md) · [玩家手册](docs/guide.md) · [开发指南](docs/development.md) · [系统设计和流程图](docs/architecture.md) · [版本记录](CHANGELOG.md) · [迭代与维护](docs/process.md)
 
 **V0.8.8 已交付，待验收。** [回归结果](docs/verification/v0.8.8/README.md)显示，158 处中有 67 处无需翻译，17 处可能漏译，74 处仍待核实。下一步由项目负责人验收，提供另一款游戏验证泛化能力后再确定后续计划。
 
