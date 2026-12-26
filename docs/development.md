@@ -97,7 +97,7 @@ node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --c
 node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --repair
 ```
 
-打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。正式标签和 Release 需另行确认。
+打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。[v1.0.0](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) 对应构建提交 `d09c444`。
 
 从仓库根目录构建正式包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
 

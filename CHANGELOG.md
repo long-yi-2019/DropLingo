@@ -2,11 +2,11 @@
 
 [玩家手册](docs/guide.md) · [构建与复测](docs/development.md) · [开发顺序](ROADMAP.md) · [设计依据](docs/architecture.md)
 
-## 1.0.0 · 2026-12-26 · Windows x64 待验收
+## 1.0.0 · 2026-12-26 · Windows x64
 
-[验收记录与校验值](docs/verification/v1.0.0/README.md) · [发布说明草稿](docs/verification/v1.0.0/RELEASE.md)
+[验收记录与校验值](docs/verification/v1.0.0/README.md) · [下载与发布说明](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0)
 
-- 本地正式构建已通过断网 Windows 沙盒、普通账户中文路径、双游戏预检及九组桌面流程。514 项 Rust、191 项 Vitest、6 项 Node 测试通过。另有 35 项 Rust 专项默认跳过，已选跑 15 项。
+- 正式版已通过断网 Windows 沙盒、普通账户中文路径、双游戏预检及九组桌面流程。514 项 Rust、191 项 Vitest、6 项 Node 测试通过。另有 35 项 Rust 专项默认跳过，已选跑 15 项。
 
 - 首次读取本机任务失败后，重试成功会恢复唯一可续传任务的档位。玩家已手选的档位保持不变。保存模型后要等任务状态刷新完成再解锁。
 - 缺少 WebView2 或无法访问用户目录时，桌面程序在启动前提供中文提示。便携包的回放组件使用 Windows 自带的着色器编译器。

@@ -3,16 +3,23 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-2864DC?logo=github&amp;logoColor=white" alt="Release v1.0.0"></a>
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64 便携版"></a>
+  <a href="docs/verification/v1.0.0/README.md"><img src="https://img.shields.io/badge/Ren%27Py-8.6.2_tested-A43F77" alt="Ren’Py 8.6.2 已测试"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-237F54" alt="License GPL-3.0-only"></a></p>
+
+<p align="center">
   <strong>装好补丁，关掉 DropLingo，照常开玩。</strong><br>
   自备 API 翻译游戏，已有补丁可离线安装。
 </p>
 
 <p align="center">
-  <a href="#快速开始"><strong>下载与安装</strong></a> ·
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip"><strong>⬇️ 下载 Windows 便携版</strong></a> ·
+  <a href="#快速开始">快速开始</a> ·
   <a href="#翻译模式">三种模式</a> ·
   <a href="#查漏译">查漏译</a> ·
   <a href="docs/guide.md">玩家手册</a> ·
-  <a href="CHANGELOG.md">v1.0.0</a>
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0">发布说明</a>
 </p>
 
 | 《夜班列车》 · 原版 | 安装简中补丁后 |
@@ -32,13 +39,17 @@
 
 两组截图都来自自制样例，使用随包离线词典。翻译自己的游戏时，译文质量取决于模型和原文。
 
-## 快速开始
+<a id="快速开始" name="快速开始"></a>
 
-**Windows x64 · V1.0.0 正在验收**　目前仅提供[源码构建](docs/development.md#从源码开发)。正式发布后，玩家请从 [GitHub Releases](https://github.com/long-yi-2019/DropLingo/releases) 选择 `DropLingo-1.0.0-windows-x64.zip`。另外两份源码压缩包供开发者使用。
+## 🚀 快速开始
 
-核对下载文件的 SHA-256 后，完整解压到新目录，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
+**[下载 DropLingo 1.0.0 · Windows x64](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip)**　[校验值](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/SHA256SUMS.txt) · [全部附件](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [从源码构建](docs/development.md#从源码开发)
 
-[V1.0.0 验收结果、下载文件名和校验值](docs/verification/v1.0.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+玩家只需下载 `DropLingo-1.0.0-windows-x64.zip`，文件名含 `source` 的压缩包供开发者使用。
+
+核对 SHA-256 后，将 ZIP **完整解压到新目录**，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
+
+[V1.0.0 双游戏实测](docs/verification/v1.0.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
 
 **从旧版升级**　V0.9.1 更新了提示词，旧模板的任务无法直接续传。请先在旧版完成长任务，再按[升级说明](docs/guide.md#续传与升级)备份工作区。
 
@@ -59,7 +70,9 @@
 
 <sub>界面来自 v0.8.3 与 v0.8.5 的自制样例，使用模拟接口。图中费用和速度仅作演示。</sub>
 
-## 翻译模式
+<a id="翻译模式" name="翻译模式"></a>
+
+## 🎛️ 翻译模式
 
 | 模式 | 适合的场景 | 生成补丁 |
 |---|---|---|
@@ -69,7 +82,9 @@
 
 **翻到一半要关机？** 三档都能[暂停和续传](docs/guide.md#续传与升级)。游戏出了新版，还能[关联旧项目](docs/guide.md#游戏更新后怎么翻)，先看有多少译文可沿用，再决定要重译多少。
 
-## 查漏译
+<a id="查漏译" name="查漏译"></a>
+
+## 🔎 查漏译
 
 ### 为什么台词都翻完了，捡到的物品还是英文？
 
@@ -94,7 +109,9 @@ DropLingo 从显示位置往回追，检查文字来自哪里、走过哪些分�
 
 </details>
 
-## 常见问题
+<a id="常见问题" name="常见问题"></a>
+
+## 💬 常见问题
 
 <details>
 <summary><strong>能先试用，不花 API 费用吗？</strong></summary>
@@ -121,15 +138,19 @@ DropLingo 从显示位置往回追，检查文字来自哪里、走过哪些分�
 
 </details>
 
-## 参与开发
+<a id="参与开发" name="参与开发"></a>
+
+## 🛠️ 参与开发
 
 Rust 核心与 CLI · Tauri 2 + React + TypeScript 桌面端 · SQLite 本地工作区
 
 请将仓库放在 D 盘，按[开发指南](docs/development.md)准备环境。常规测试可使用自制样例和本地模拟接口。[系统设计与流程图](docs/architecture.md) · [翻译质量评测](docs/quality.md) · [开发路线](ROADMAP.md)
 
-遇到漏译或乱码，欢迎提交 Issue。请附软件和引擎版本、复现步骤及预期文字，最好有一小段自制脚本。请隐去个人路径，不要上传密钥、工作区、存档或完整游戏。
+遇到漏译或乱码，欢迎[提交 Issue](https://github.com/long-yi-2019/DropLingo/issues)。请附软件和引擎版本、复现步骤及预期文字，最好有一小段自制脚本。请隐去个人路径，不要上传密钥、工作区、存档或完整游戏。
 
-## 许可证
+<a id="许可证" name="许可证"></a>
+
+## 📜 许可证
 
 DropLingo 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），附[第 7 条汉化补丁输出例外](PATCH-EXCEPTION.txt)。
 
