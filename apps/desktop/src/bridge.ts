@@ -1,3 +1,4 @@
+import type { LibraryApi } from './library'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
@@ -342,6 +343,13 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<T>
   } catch (e) {
     throw new Error(typeof e === 'string' ? e : '无法与桌面服务通信，请重新启动应用。')
   }
+}
+
+export const libraryApi: LibraryApi = {
+  list: () => call('library_list'),
+  remember: (entry, previousPath) => call('library_remember', { entry, previousPath }),
+  pin: (path, pinned) => call('library_pin', { path, pinned }),
+  remove: path => call('library_remove', { path }),
 }
 
 export const bridge: Bridge = {

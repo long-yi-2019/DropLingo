@@ -18,16 +18,18 @@ import { AnalysisEstimate, Billing, initialOptions, ModePicker, qualityDraft, Qu
 import { MemoryChoice, UpdateDialog, useTranslationMemory } from './TranslationMemory'
 import { TaskControls } from './TaskControls'
 import { runClock, type Pace } from './UsageStats'
-import { DropArea, Footer, GameCard, Header, ModelSummary, ProgressPanel, ScanPanel, SuccessPanel } from './Workspace'
+import { Studio } from './Studio'
+import { useLibrary, type LibraryApi } from './library'
+import { DropArea, GameCard, ModelSummary, ProgressPanel, ScanPanel, SuccessPanel } from './Workspace'
 import { actions, analyzeGame, describeError, errorSettings, initialMode, type View } from './workflow'
 
 import { IntegritySheet } from './Integrity'
 const defaults: Settings = { model: '', baseUrl: '', rememberKey: false, configured: false, hasKey: false }
 type Panel = 'settings' | 'budget' | 'help' | 'uninstall' | 'replace' | 'delete' | 'restart' | 'update' | 'repairs'
   | 'trial' | 'trialResult' | 'forecast' | GamePanel | { install: string } | null
-type Notice = { message: string, error?: boolean, retryPath?: string, settings?: 'settings' | 'budget' }
+type Notice = { message: string, error?: boolean, retryPath?: string, previousPath?: string, settings?: 'settings' | 'budget' }
 
-export default function App({ api }: { api: Bridge }) {
+export default function App({ api, library }: { api: Bridge, library?: LibraryApi }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [view, setView] = useState<View>({ kind: 'empty' })
   const [panel, setPanel] = useState<Panel>(null)
@@ -75,15 +77,19 @@ export default function App({ api }: { api: Bridge }) {
     (expert?.options.budget ?? task?.options.budget ?? 0) > initialOptions('expert').budget,
     forecast, remaining, () => setPanel('forecast'))
 
-  function report(error: unknown, path?: string, hint = '') {
+  const shelf = useLibrary(library, view, path => {
+    if (!importing.current && view.kind === 'empty' && !panel && !pending && !notice) void choose(path)
+  })
+
+  function report(error: unknown, path?: string, hint = '', previousPath?: string) {
     const message = describeError(error, path ? 'scan' : 'general')
     const cancelled = /^已(取消|暂停)/.test(message)
     const separator = hint && !/[。！？.!?]$/.test(message) ? '。' : ''
-    setNotice({ message: message + separator + hint, error: !cancelled, retryPath: cancelled ? undefined : path,
+    setNotice({ message: message + separator + hint, error: !cancelled, retryPath: cancelled ? undefined : path, previousPath,
       settings: path || cancelled ? undefined : errorSettings(message) })
   }
 
-  async function scan(path: string, completed?: string) {
+  async function scan(path: string, completed?: string, previousPath: string | null = null) {
     let listening = true
     preflight.reset()
     // A rescan can also start from the quality panel after uninstall.
@@ -101,6 +107,7 @@ export default function App({ api }: { api: Bridge }) {
       if (!completed) setMode(scanned.tasksUnavailable ? undefined : initialMode(scanned))
       // Keep the explicitly selected EXE across rescans.
       selectedPath.current = path
+      shelf.scanned(scanned, previousPath)
       setView({ kind: 'ready', game: scanned })
       if (completed) setNotice({ message: completed })
       else if (pending) {
@@ -110,13 +117,14 @@ export default function App({ api }: { api: Bridge }) {
     } catch (error) {
       setView({ kind: 'empty' })
       if (completed) setNotice({ message: completed + ' 刷新失败。' + describeError(error, 'scan'), error: true, retryPath: path })
-      else report(error, path)
+      else report(error, path, '', previousPath ?? undefined)
     } finally {
       listening = false
     }
   }
 
-  async function choose(source: string | boolean | null) {
+  async function choose(source: string | boolean | null, previousPath?: string) {
+    shelf.interact()
     if (busy || panel || preflight.dialog || importing.current || expert || quality) return
     importing.current = true
     setOver(false)
@@ -127,7 +135,7 @@ export default function App({ api }: { api: Bridge }) {
         setNotice({ error: true, message: '请先解压 ZIP。独立补丁按包内说明安装，DropLingo 可直接导入 .dlpatch 文件。' })
         return
       }
-      if (typeof source === 'boolean' || (source !== null && !/\.dlpatch$/i.test(path))) return await scan(path)
+      if (typeof source === 'boolean' || (source !== null && !/\.dlpatch$/i.test(path))) return await scan(path, undefined, previousPath)
       setNotice(undefined)
       if (game) setPanel({ install: path })
       else {
@@ -143,7 +151,9 @@ export default function App({ api }: { api: Bridge }) {
     }
   }
 
-  const onDrop = useEffectEvent((path: string) => { void choose(path) })
+  const onDrop = useEffectEvent((path: string) => {
+    if (!document.querySelector('[role="dialog"]')) void choose(path)
+  })
   const onHover = useEffectEvent((hover: boolean) => setOver(hover && !controls.busy && !panel && !preflight.dialog))
   useEffect(() => {
     let disposed = false
@@ -390,7 +400,9 @@ export default function App({ api }: { api: Bridge }) {
         onPublish={({ count, warnings }, timing) => {
           setExpert(undefined)
           setPace(timing)
-          void finish({ ...game, count, warnings, installed: true }, { ...expert, installed: true })
+          const published = { ...expert, installed: true }
+          void finish({ ...game, count, warnings, installed: true,
+            tasks: [...tasks.filter(t => t.options.mode !== 'expert'), published] }, published)
         }} />
       {settingsPanel}
       {details}
@@ -399,10 +411,11 @@ export default function App({ api }: { api: Bridge }) {
   )
 
   return (
-    <div className={'flex min-h-dvh flex-col' + (view.kind === 'empty' ? ' home-page' : '') +
+    <Studio shelf={shelf} game={game} mode={mode} configured={!!settings?.configured} busy={busy}
+      locked={!!panel || !!preflight.dialog || !!quality} actionsDisabled={setup.disabled} onSettings={setup.onSettings}
+      onHelp={() => setPanel('help')} select={choose} onClose={reset} className={'flex min-h-0 flex-col' + (view.kind === 'empty' ? ' home-page' : '') +
       (modes ? ' mode-page' : '') + (modes && quality ? ' quality-page' : '') +
       (active || done ? ' task-page' : '')}>
-      <Header {...setup} />
       <main className={`page flex min-h-0 grow flex-col pb-1.5 ${notice ? 'gap-2.5 pt-2' : modes ? 'gap-4 pt-5' : 'gap-[18px] pt-6'}`}>
         {notice && (
           <div role={notice.error ? 'alert' : 'status'}
@@ -415,7 +428,7 @@ export default function App({ api }: { api: Bridge }) {
               {suggestion === 'budget' ? '查看预算' : '检查设置'}
             </Button>}
             {retryPath && (
-              <Button variant="link" size="sm" className="h-6 px-1" onClick={() => choose(retryPath)}>
+              <Button variant="link" size="sm" className="h-6 px-1" onClick={() => choose(retryPath, notice.previousPath)}>
                 重新扫描
               </Button>
             )}
@@ -482,7 +495,7 @@ export default function App({ api }: { api: Bridge }) {
               )}
               {canTry && <TrialButton open={() => setPanel('trial')} />}
               {done && <Button variant="outline" size="lg" onClick={reset}>汉化其他游戏</Button>}
-              <Button size="lg" className="grow rounded-xl disabled:bg-[#667dcc] disabled:opacity-80"
+              <Button size="lg" className="grow rounded-xl disabled:opacity-55"
                 disabled={controls.disabled || !settings || game?.tasksUnavailable || comparing ||
                   (modes && mode !== 'expert' && settings.configured && preflight.blocked) ||
                   quality?.options.terms.some(term => !term.target.trim())} onClick={primary}>
@@ -494,7 +507,6 @@ export default function App({ api }: { api: Bridge }) {
           )}
         </section>}
       </main>
-      <Footer onHelp={() => setPanel('help')} busy={busy} privacy={modes || done} />
       {settingsPanel}
       {preflight.dialog}
       {details}
@@ -605,6 +617,6 @@ export default function App({ api }: { api: Bridge }) {
           </div>
         </Dialog>
       )}
-    </div>
+    </Studio>
   )
 }

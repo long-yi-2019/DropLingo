@@ -1,6 +1,6 @@
 import {
-  ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleCheck, CircleHelp,
-  Cpu, File, FolderOpen, Gamepad2, Globe2, LoaderCircle, PackageOpen, Settings as Cog, X,
+  ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleCheck,
+  Cpu, File, FolderOpen, Globe2, LoaderCircle, PackageOpen, X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Calibration, Game, PackageMetadata, Policy, Progress, ScanProgress, Settings, Task } from './bridge'
@@ -10,42 +10,14 @@ import { chineseLabels, ChineseSummary } from './NativeChinese'
 import { RepairButton } from './Repairs'
 import { Cooldown, RecoveryCounts } from './Recovery'
 import { checkStage, formatIssues, otherFlags, qualityCounts, qualityStages } from './workflow'
-import { version } from '../package.json'
 import { Speed, UsageStats, type Pace } from './UsageStats'
 import { Button } from './components/ui/button'
 import { cn } from './lib/utils'
-import mark from '../src-tauri/icons/mark.svg'
-import folder from './game-folder.svg'
 
 type SetupProps = {
   settings: Settings | null
   disabled: boolean
   onSettings: () => void
-}
-
-export function Header({ settings, disabled, onSettings }: SetupProps) {
-  const configured = settings?.configured
-  return (
-    <header className="border-b border-border/80 bg-card">
-      <div className="page flex h-[72px] items-center justify-between">
-        <h1 className="flex items-center gap-2.5 text-[22px] font-bold tracking-[-.7px]">
-          <img src={mark} width={37} height={37} alt="" draggable={false} />
-          DropLingo
-        </h1>
-        <div className="flex items-center gap-4">
-          <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            <span className={cn('size-2 rounded-full bg-slate-400', configured && 'bg-emerald-500')} />
-            {configured ? 'API 已配置' : 'API 未配置'}
-          </span>
-          <span className="h-4 border-l" />
-          <Button variant="ghost" size="sm" className="-mr-2 px-2 text-foreground"
-            disabled={disabled} onClick={onSettings}>
-            <Cog className="size-[17px]" /> 设置
-          </Button>
-        </div>
-      </div>
-    </header>
-  )
 }
 
 export function DropArea({ over, choose, pending, clear }: {
@@ -54,7 +26,7 @@ export function DropArea({ over, choose, pending, clear }: {
   return (
     <section data-dragging={over}
       className="drop-area flex min-h-60 grow flex-col items-center justify-center rounded-2xl py-5">
-      <img className="mb-2 h-[90px]" alt="" src={folder} draggable={false} />
+      <FolderOpen aria-hidden="true" className="drop-icon" strokeWidth={1.25} />
       <h2 className="text-[22px] font-semibold tracking-wide">{over ? '松开以导入' : pending ? '选择要安装补丁的游戏' : '拖入游戏或汉化补丁'}</h2>
       {pending ? (
         <div className="mt-2 flex max-w-[90%] items-center gap-2 rounded-lg border bg-card pl-3">
@@ -102,7 +74,7 @@ export function ModelSummary({ settings, disabled, onSettings, compact, inline }
         <span className="min-w-0 truncate font-medium" title={settings?.model}>
           {settings?.model || '尚未设置'}
         </span>
-        <Button variant="link" size="sm" className="-mr-2 ml-auto gap-1 px-2"
+        <Button variant="link" size="sm" className="ml-auto gap-1 px-2"
           onClick={onSettings} disabled={disabled}>
           {settings?.configured ? '更换' : '设置模型'}<ChevronRight />
         </Button>
@@ -138,15 +110,11 @@ export function GameCard({ game, remove, open, children }: {
   return (
     <section className="game-card flex grow flex-col justify-center rounded-2xl border bg-card px-5 py-4 shadow-card">
       <div className="flex items-center gap-4">
-        <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent text-primary">
-          <Gamepad2 className="size-7" />
-        </div>
         <div className="min-w-0 grow">
-          <h2 className="truncate text-xl font-semibold" title={game.name}>{game.name}</h2>
           <p className="truncate text-[13px] text-muted-foreground" title={game.path} dir="ltr">{game.path}</p>
         </div>
         <GameTools game={game} open={open} />
-        <Button variant="ghost" size="sm" className="-mr-2 px-1" onClick={remove} aria-label="移除" title="移除游戏">
+        <Button variant="ghost" size="sm" className="px-1" onClick={remove} aria-label="移除" title="关闭当前游戏，保留游戏库记录">
           <X />
         </Button>
       </div>
@@ -308,17 +276,5 @@ export function SuccessPanel({ game, task, pace, open, repair }: {
       <UsageStats usage={task.usage ?? game.usage} reused={task.reused} total={task.total} />
       <Warnings warnings={warnings} />
     </section>
-  )
-}
-
-export function Footer({ onHelp, busy, privacy }: { onHelp: () => void, busy: boolean, privacy?: boolean }) {
-  return (
-    <footer className="page flex h-12 items-center justify-between text-[13px] text-muted-foreground">
-      <span>v{version}</span>
-      {privacy && <span className="text-xs">任务原文、译文和术语保存在本机，删除记录不会卸载补丁。</span>}
-      <Button className="-mr-2 gap-1.5 px-2 text-[13px]" onClick={onHelp} disabled={busy} variant="ghost" size="sm">
-        <CircleHelp />使用帮助
-      </Button>
-    </footer>
   )
 }

@@ -97,8 +97,6 @@
     clip-path: polygon(0 38%, 28% 68%, 54% 60%, 67% 66%, 100% 33%, 100% 100%, 0 100%);
   }
 
-  .mode-page { height: 100dvh; }
-  .mode-page > main { overflow-y: auto; padding-inline: 2px; }
   .mode-page header, .mode-page footer { flex-shrink: 0; }
   .field {
     @apply min-w-0 rounded-lg border bg-card px-2 py-1.5 text-sm shadow-xs;
@@ -124,7 +122,6 @@
   }
 }
 
-.task-page { height: 100dvh; }
 .task-page > header, .task-page > footer, .task-page > main > section:last-child { flex-shrink: 0; }
 .progress-panel, .success-panel {
   min-height: 0;
