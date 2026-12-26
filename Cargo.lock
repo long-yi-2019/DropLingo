@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo"
-version = "0.8.7"
+version = "0.8.8"
 dependencies = [
  "droplingo-core",
  "droplingo-model",
@@ -169,7 +169,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-core"
-version = "0.8.7"
+version = "0.8.8"
 dependencies = [
  "flate2",
  "icu_normalizer",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-desktop"
-version = "0.8.7"
+version = "0.8.8"
 dependencies = [
  "droplingo-core",
  "droplingo-model",
@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-model"
-version = "0.8.7"
+version = "0.8.8"
 dependencies = [
  "aho-corasick",
  "droplingo-core",
