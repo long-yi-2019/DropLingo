@@ -3,6 +3,7 @@ import { status } from './Integrity'
 import { ChevronRight, CircleAlert, CircleCheck, CircleX, Package, Type } from 'lucide-react'
 import type { Compatibility, Estimate, Forecast, Game, Policy } from './bridge'
 import { DataFlowReport, hasFlow } from './DataFlow'
+import { ChineseEvidence } from './NativeChinese'
 import { TranslationStateReport } from './TranslationState'
 import { ForecastDetails } from './Forecast'
 import { Button } from './components/ui/button'
@@ -85,6 +86,7 @@ export function CompatibilitySheet({ info, count, estimate, forecast, remaining,
       {info.level === 'blocked' && <p className="mt-3 rounded-lg bg-red-50 p-3 text-destructive">
         已暂停翻译、安装和字体修改。请处理以下问题，再重新扫描。
       </p>}
+      {info.nativeChinese && <ChineseEvidence info={info.nativeChinese} />}
       {hasFlow(info.flow) && <DataFlowReport flow={info.flow} count={count} />}
       <TranslationStateReport data={info.translationState} />
       <ul className="mt-3 divide-y">

@@ -192,7 +192,23 @@ export type DataFlow = {
   examples: { file: string; line: number; source: string; path: string[]; kind: string }[]
 }
 
+export type NativeChinese = {
+  status: 'likely' | 'partial' | 'unknown' | 'none'
+  language: string
+  storyTotal: number
+  storyMatched: number
+  storyTranslated: number
+  stringsMatched: number
+  stringsTranslated: number
+  empty: number
+  unchanged: number
+  hasSwitch: boolean
+  hasFont: boolean
+  limited: boolean
+}
+
 export type Compatibility = {
+  nativeChinese?: NativeChinese
   translationState?: TranslationState
   flow?: DataFlow
   supplemental?: number

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Compatibility, Estimate, Forecast, Mode, Settings } from './bridge'
 import { Button } from './components/ui/button'
 import { Dialog } from './components/ui/dialog'
+import { chineseLabels } from './NativeChinese'
 import { interval, money } from './UsageStats'
 
 const format = (n: number) => n.toLocaleString('zh-CN')
@@ -41,11 +42,15 @@ export function usePreflight(info: Compatibility | undefined, mode: Mode, settin
   const estimate = info?.estimates[mode]
   const retry = mode === 'expert' && largerBudget
   const blocked = info?.level === 'blocked' || (!!estimate?.problem && !retry)
-  const warning = !accepted && info?.level === 'warning' && (
+  const native = info?.nativeChinese
+  const existing = native && native.status !== 'none'
+  const warning = !accepted && info && (info.level === 'warning' || existing) && (
     <div className="mt-4 rounded-lg bg-amber-50 p-3 text-[13px] text-amber-900">
-      <p className="font-semibold">预检有提示，请核对后继续</p>
+      {existing ? (
+        <p><strong>{chineseLabels[native.status]}</strong>。请先检查游戏的语言菜单，继续翻译可能产生额外费用。</p>
+      ) : <p className="font-semibold">预检有提示，请核对后继续</p>}
       <ul className="mt-1 max-h-44 space-y-1 overflow-y-auto leading-relaxed">
-        {info.checks.filter(check => check.level === 'warning').map(({ label, detail }, i) =>
+        {info.checks.filter(check => check.level === 'warning' && !(existing && check.label === '已有汉化')).map(({ label, detail }, i) =>
           <li key={i}><strong>{label}</strong> · {detail}</li>)}
       </ul>
     </div>

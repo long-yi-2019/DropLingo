@@ -2,10 +2,11 @@ import {
   ArrowRight, Box, Check, CheckCheck, ChevronRight, CircleCheck, CircleHelp,
   Cpu, File, FolderOpen, Gamepad2, Globe2, LoaderCircle, PackageOpen, Settings as Cog, X,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Calibration, Game, PackageMetadata, Policy, Progress, ScanProgress, Settings, Task } from './bridge'
 import { LiveForecast } from './Forecast'
 import { GameTools, type GamePanel } from './GameTools'
+import { chineseLabels, ChineseSummary } from './NativeChinese'
 import { RepairButton } from './Repairs'
 import { Cooldown, RecoveryCounts } from './Recovery'
 import { checkStage, formatIssues, otherFlags, qualityCounts, qualityStages } from './workflow'
@@ -126,7 +127,10 @@ function Warnings({ warnings }: Pick<Game, 'warnings'>) {
   )
 }
 
-export function GameCard({ game, remove, open }: { game: Game, remove: () => void, open: (panel: GamePanel) => void }) {
+export function GameCard({ game, remove, open, children }: {
+  game: Game, remove: () => void, open: (panel: GamePanel) => void, children?: ReactNode
+}) {
+  const native = game.compatibility?.nativeChinese
   const summary = [
     game.archives ? game.archives.toLocaleString() + ' 个 RPA 归档' : '',
     game.compiled ? game.compiled.toLocaleString() + ' 个编译脚本' : '',
@@ -146,17 +150,19 @@ export function GameCard({ game, remove, open }: { game: Game, remove: () => voi
           <X />
         </Button>
       </div>
-      <dl className="mt-3 flex justify-between border-t pt-3 text-[13px]">
+      <dl className="mt-3 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t pt-3 text-[13px]">
         <div className="flex gap-2"><dt className="text-muted-foreground">Ren’Py</dt>
           <dd>{summary || '游戏脚本'}</dd></div>
-        <div className="flex gap-2"><dt className="text-muted-foreground">待翻译文本</dt><dd className="font-semibold">{game.count.toLocaleString()} 条</dd></div>
+        <div className="flex gap-2"><dt className="text-muted-foreground">{native && native.status !== 'none' ? '可译原文' : '待翻译文本'}</dt><dd className="font-semibold">{game.count.toLocaleString()} 条</dd></div>
+        {native?.status === 'none' && <div><dt className="sr-only">游戏原有中文</dt><dd>{chineseLabels.none}</dd></div>}
         <div className="flex gap-2">
-          <dt className="text-muted-foreground">汉化状态</dt>
+          <dt className="text-muted-foreground">DropLingo 补丁</dt>
           <dd className={cn('font-semibold', game.installed && 'text-emerald-700')}>
-            {game.installed ? '已安装补丁' : '尚未汉化'}
+            {game.installed ? '已安装' : '未安装'}
           </dd>
         </div>
       </dl>
+      {children || (native && native.status !== 'none' && <ChineseSummary info={native} installed={game.installed} />)}
       <Warnings warnings={game.warnings} />
     </section>
   )

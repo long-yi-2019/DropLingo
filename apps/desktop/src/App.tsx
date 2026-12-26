@@ -8,6 +8,7 @@ import { Dialog } from './components/ui/dialog'
 import { SettingsSheet } from './SettingsSheet'
 import { FontSheet } from './FontSheet'
 import { CompatibilitySheet, type GamePanel } from './GameTools'
+import { ChineseOffer } from './NativeChinese'
 import { usePreflight } from './Preflight'
 import { PatchManager } from './PatchManager'
 import { InstallPackage } from './InstallPackage'
@@ -40,6 +41,7 @@ export default function App({ api }: { api: Bridge }) {
   const [expert, setExpert] = useState<Task>()
   const [operation, setOperation] = useState<'分析游戏' | '打开工作区' | '更新记录' | '读取补丁' | '隔离检查菜单和开场'>()
   const [pending, setPending] = useState<{ path: string, metadata: PackageMetadata }>()
+  const [translateAnyway, setTranslateAnyway] = useState(false)
   const selectedPath = useRef('')
   const importing = useRef(false)
   const game = 'game' in view ? view.game : null
@@ -49,7 +51,13 @@ export default function App({ api }: { api: Bridge }) {
   const tasks = game?.tasks ?? []
   const task = tasks.find(t => t.options.mode === mode)
   const resume = !!task?.compatible && !task.installed && !quality
-  const memory = useTranslationMemory(api, view.kind === 'ready' && !expert ? game : null, mode, task)
+  // Returning players keep their task and patch controls. Entering the translation
+  // workflow is separate from consenting to a model request.
+  const native = game?.compatibility?.nativeChinese
+  const offer = view.kind === 'ready' && !operation && !translateAnyway && !quality && !expert &&
+    native?.status === 'likely' && !view.game.installed && !tasks.length && !view.game.tasksUnavailable &&
+    view.game.count > 0 && view.game.compatibility?.level !== 'blocked'
+  const memory = useTranslationMemory(api, view.kind === 'ready' && !expert && !offer ? game : null, mode, task)
   const next = quality?.options ?? memory.options
   const updating = !resume && (!!next.memorySource || !next.reuse)
   const canOpen = mode === 'expert' && task?.sourceMatches && !updating
@@ -57,7 +65,7 @@ export default function App({ api }: { api: Bridge }) {
   const comparing = !quality && memory.blocked
   const estimateOptions = expert ? savedOptions(expert) : resume ? savedOptions(task) : next
   const includeAnalysis = analyze && !next.memorySource
-  const forecast = useForecast(api, !busy && !comparing ? game : null, settings,
+  const forecast = useForecast(api, !busy && !comparing && !offer ? game : null, settings,
     estimateOptions, !!expert || resume, includeAnalysis)
   const remaining = !!expert || resume || !!quality
   const preflight = usePreflight(game?.compatibility, mode, settings,
@@ -73,6 +81,7 @@ export default function App({ api }: { api: Bridge }) {
   async function scan(path: string, completed?: string) {
     let listening = true
     preflight.reset()
+    setTranslateAnyway(false)
     try {
       setNotice(undefined)
       setPanel(null)
@@ -319,7 +328,7 @@ export default function App({ api }: { api: Bridge }) {
   const active = view.kind === 'translating'
   const scanning = view.kind === 'scanning'
   const ready = view.kind === 'ready' && !operation
-  const modes = ready && view.game.count > 0
+  const modes = ready && view.game.count > 0 && !offer
   const canTry = modes && mode !== 'expert' && !analyze && !!settings?.configured &&
     !task && !view.game.installed && !view.game.tasksUnavailable && !updating &&
     !preflight.blocked && !comparing && !quality?.options.terms.some(t => !t.target.trim())
@@ -408,7 +417,10 @@ export default function App({ api }: { api: Bridge }) {
             <LoaderCircle className="size-5 animate-spin text-primary" />正在{operation}…
           </section>
         )}
-        {ready && !quality && <GameCard game={view.game} remove={reset} open={setPanel} />}
+        {ready && !quality && <GameCard game={view.game} remove={reset} open={setPanel}>
+          {offer && <ChineseOffer info={native} api={api} canLaunch={!!view.game.compatibility?.canLaunch}
+            details={() => setPanel('compatibility')} proceed={() => setTranslateAnyway(true)} />}
+        </GameCard>}
         {modes && !quality && (
           <>
             <ModePicker mode={mode} tasks={tasks} onChange={setMode} />
@@ -427,8 +439,8 @@ export default function App({ api }: { api: Bridge }) {
         )}
         {active && <ProgressPanel game={view.game} progress={view.progress} pace={pace} policy={settings?.policy} calibration={view.calibration} />}
         {done && <SuccessPanel game={view.game} task={view.task} pace={pace} open={setPanel} repair={() => setPanel('repairs')} />}
-        {!done && !busy && !quality && !pending && <ModelSummary {...setup} compact={!!notice} inline={modes} />}
-        <section className="grid gap-2.5">
+        {!done && !busy && !quality && !pending && !offer && <ModelSummary {...setup} compact={!!notice} inline={modes} />}
+        {!offer && <section className="grid gap-2.5">
           {modes && analyze && !next.memorySource && !comparing &&
             <div className="text-center"><AnalysisEstimate game={view.game} /></div>}
           {modes && <Billing game={view.game} settings={settings} preflight={preflight} />}
@@ -460,7 +472,7 @@ export default function App({ api }: { api: Bridge }) {
               </Button>
             </div>
           )}
-        </section>
+        </section>}
       </main>
       <Footer onHelp={() => setPanel('help')} busy={busy} privacy={modes || done} />
       {settingsPanel}
@@ -516,6 +528,7 @@ export default function App({ api }: { api: Bridge }) {
         <Dialog title="使用帮助" description="支持 Ren’Py 的 UTF-8 .rpy 源脚本、标准 RPA-3.0 归档和 RPC2 编译脚本。" onDismiss={dismiss}>
           <ol className="mt-5 list-decimal space-y-3 pl-5 leading-relaxed">
             <li>请先备份游戏并退出。拖入 EXE 或游戏文件夹，只在本机扫描。</li>
+            <li>发现中文资源时，请先在游戏语言菜单中检查。点“仍要翻译”可以选择翻译模式，不会立即调用模型。</li>
             <li>已有 .dlpatch 时，可先拖入补丁再选择游戏。核对版本和匹配报告后安装，无需 API。</li>
             <li>字体设置可分别预览对白、姓名、选项和界面。补丁管理可导入、导出或恢复备份。修改前请退出游戏。</li>
             <li>填写接口地址、密钥与模型后即可使用内置提示词。快速档自动汉化，质量档可选译名和风格，专家档可先离线编辑。</li>
