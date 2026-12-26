@@ -16,6 +16,9 @@ pub struct Status {
     pub ineffective: usize,
     pub missing: usize,
     pub unverified: usize,
+    pub skipped: usize,
+    pub risks: usize,
+    pub findings: Vec<types::Finding>,
     pub repairable: usize,
     pub repaired: usize,
     pub examples: Vec<Preview>,
@@ -47,10 +50,12 @@ struct Site {
     state: State,
     keys: Vec<String>,
     safe_pair: bool,
+    finding: Option<Box<types::Finding>>,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Analysis {
     sites: Vec<Site>,
+    pending: Vec<usize>,
     unknown: usize,
     bytes: usize,
     disabled: bool,
@@ -58,7 +63,12 @@ pub(super) struct Analysis {
 
 impl Analysis {
     fn push(&mut self, site: Site) {
-        let size = site.source.len()
+        let size = site.finding.as_ref().map_or(0, |f| {
+            f.source.len()
+                + f.file.len()
+                + f.candidates.iter().map(|s| s.len() + 24).sum::<usize>()
+                + 256
+        }) + site.source.len()
             + site.keys.iter().map(|s| s.len() + 24).sum::<usize>()
             + std::mem::size_of::<Site>();
         if self.bytes + size > 16 << 20 || self.sites.len() >= MAX_SITES {
@@ -92,7 +102,7 @@ impl Analysis {
             }
         }
         if distinct.is_empty() {
-            self.unknown += 1;
+            self.pending.push(index);
             return;
         }
         // At a plain text sink Ren'Py looks up the displayed string. Embedded
@@ -104,6 +114,7 @@ impl Analysis {
             keys: distinct.into_iter().map(str::to_owned).collect(),
             state: State::Lookup,
             safe_pair: false,
+            finding: None,
         });
     }
 }
@@ -111,12 +122,13 @@ impl Analysis {
 #[derive(Default)]
 pub(super) struct Audit {
     locations: Vec<Loc>,
+    expressions: HashMap<usize, String>,
     replaced: HashSet<usize>,
     pairs: Vec<Observed>,
     counts: HashMap<String, usize>,
     pub(super) indices: HashMap<Id, Id>,
     pub(super) open_fields: HashSet<Id>,
-    writes: HashSet<String>,
+    pub(super) writes: HashSet<String>,
     unbound: HashSet<String>,
     pub(super) wrapped: HashSet<Id>,
     bytes: usize,
@@ -153,6 +165,22 @@ impl Observer {
             line: t[0].line,
         };
         let a = &mut p.audit;
+        if start < p.sites.len() && a.bytes < 8 << 20 {
+            let expr = t
+                .iter()
+                .take(42)
+                .map(|x| x.code.chars().take(100).collect::<String>())
+                .collect::<Vec<_>>()
+                .join(" ");
+            for i in start..p.sites.len() {
+                if a.bytes >= 8 << 20 {
+                    break;
+                }
+                let s = expr.chars().take(200).collect::<String>();
+                a.bytes += s.len() + 48;
+                a.expressions.insert(i, s);
+            }
+        }
         a.locations.resize(p.sites.len(), loc.clone());
         if self.screen.as_ref().is_some_and(|(n, _)| indent <= *n) {
             self.screen = None
@@ -486,6 +514,29 @@ impl Program {
         let a = &mut report.analysis;
         a.disabled |= self.audit.disabled || report.truncated;
         a.unknown += self.skipped;
+        let mut engine = types::Engine::new(self);
+        for index in std::mem::take(&mut a.pending) {
+            if cancelled() {
+                return Err(crate::SCAN_CANCELLED.into());
+            }
+            let loc = &self.audit.locations[index];
+            let (sink, id) = self.sites[index];
+            let source = self
+                .audit
+                .expressions
+                .get(&index)
+                .map_or(sink, String::as_str);
+            let f = engine.explain(&loc.file, loc.line, source, &[id], false);
+            a.push(Site {
+                file: loc.file.clone(),
+                line: loc.line,
+                source: source.into(),
+                state: State::Unknown,
+                keys: vec![],
+                safe_pair: false,
+                finding: Some(Box::new(f)),
+            });
+        }
         let mut remaining = MAX_STEPS;
         for obs in &self.audit.pairs {
             if cancelled() {
@@ -536,7 +587,22 @@ impl Program {
                 (true, false, _) => State::Raw,
                 (false, true, _) => State::Lookup,
             };
+            let finding = (state == State::Unknown).then(|| {
+                let mut values = Vec::new();
+                for (name, local, _) in &obs.args {
+                    if let Some(id) = local {
+                        values.push(*id)
+                    } else if let Some(ids) = self.globals.get(name).filter(|v| v.len() <= MAX_FAN)
+                    {
+                        values.extend(ids)
+                    } else {
+                        values.push(UNKNOWN)
+                    }
+                }
+                Box::new(engine.explain(&obs.loc.file, obs.loc.line, &obs.source, &values, true))
+            });
             a.push(Site {
+                finding,
                 file: obs.loc.file.clone(),
                 line: obs.loc.line,
                 source: obs.source.clone(),
@@ -639,6 +705,22 @@ impl Report {
                     "unknown"
                 }
             };
+            if let Some(f) = &item.finding {
+                if result.findings.len() < 2048 {
+                    result.findings.push(*f.clone())
+                }
+                match f.kind {
+                    "skip" => {
+                        result.skipped += 1;
+                        continue;
+                    }
+                    "risk" => {
+                        result.risks += 1;
+                        continue;
+                    }
+                    _ => (),
+                }
+            }
             let mut before = String::new();
             let mut after = String::new();
             let mut priority = false;
@@ -647,10 +729,7 @@ impl Report {
                     result.unverified += 1;
                     "变量值无法静态确认"
                 }
-                None => {
-                    result.unverified += 1;
-                    "安装补丁后核对译表"
-                }
+                None => "安装补丁后核对译表",
                 Some(table)
                     if item
                         .keys

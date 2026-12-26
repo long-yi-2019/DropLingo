@@ -6,6 +6,7 @@ mod expr;
 mod paths;
 mod resolve;
 pub mod state;
+mod types;
 
 use super::{
     lexer::{self, Token},
@@ -57,6 +58,7 @@ struct Loc {
 }
 enum Value {
     Unknown,
+    Typed(types::Op),
     Text(String, Loc),
     Pattern(String, Loc),
     Global(String),
@@ -113,6 +115,7 @@ impl Program {
         }
         self.used += std::mem::size_of::<Value>()
             + match &v {
+                Value::Typed(types::Op::Format(s, args)) => s.len() + args.len() * 8,
                 Value::Text(s, _)
                 | Value::Pattern(s, _)
                 | Value::Name(s, _)

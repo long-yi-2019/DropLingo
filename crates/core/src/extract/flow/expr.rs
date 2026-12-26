@@ -74,10 +74,16 @@ impl Unit {
             if matches!(first, "True" | "False") {
                 return p.boolean(first == "True");
             }
+            if first.bytes().all(|b| b.is_ascii_digit()) {
+                return p.node(Value::Typed(types::Op::Int));
+            }
             if first == "None" || !identifier(first) {
                 return UNKNOWN;
             }
             return self.lookup(p, first);
+        }
+        if let Some(op) = self.numeric_expr(p, t, next) {
+            return p.node(Value::Typed(op));
         }
         if matches!(first, "f" | "F") && t.len() == 2 {
             return string(t[1]).map_or(UNKNOWN, |s| {
@@ -172,6 +178,23 @@ impl Unit {
                     None
                 };
                 return self.formatted(p, s, head, result);
+            }
+        }
+        // Translation of a literal precedes .format() in many price widgets.
+        if first == "_"
+            && code(t, 1) == "("
+            && code(t, 3) == ")"
+            && code(t, 4) == "."
+            && code(t, 5) == "format"
+            && code(t, 6) == "("
+            && close(t, 6) == Some(t.len())
+        {
+            if let Some(s) = string(t[2]) {
+                let args = self.args(p, &t[7..t.len() - 1], next);
+                return p.node(Value::Typed(types::Op::Format(
+                    s,
+                    args.into_iter().map(|(_, v)| v).collect(),
+                )));
             }
         }
         if code(t, t.len() - 1) == ")" {

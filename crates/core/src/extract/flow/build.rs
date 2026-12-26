@@ -323,12 +323,12 @@ impl Unit {
             return true;
         }
         if code(t, 2) == "=" && matches!(code(t, 1), "+" | "-" | "*" | "/") {
+            let prev = self.lookup(p, name);
+            let rhs = self.expr(p, &t[3..], 0);
             let value = if t[1].code == "+" {
-                let prev = self.lookup(p, name);
-                let rhs = self.expr(p, &t[3..], 0);
                 p.node(Value::Concat(vec![prev, rhs]))
             } else {
-                UNKNOWN
+                p.node(Value::Typed(types::Op::Math(prev, rhs, t[1].code == "/")))
             };
             self.define(p, name, value);
             return true;
