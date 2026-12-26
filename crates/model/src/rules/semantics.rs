@@ -4,6 +4,57 @@ use super::diagnostics::has;
 
 pub(super) fn inspect(src: &str, dst: &str, issues: &mut Vec<String>) {
     let dst = dst.trim().trim_end_matches(['。', '！', '.', '!']);
+    // A tentative claim becoming a certainty can spoil a reveal. Require
+    // explicit certainty, not just the absence of a literal "maybe".
+    if ([
+        "maybe ",
+        "perhaps ",
+        "i might ",
+        "it might ",
+        "she might ",
+        "he might ",
+    ]
+    .iter()
+    .any(|s| src.starts_with(s))
+        || src.ends_with("かもしれない")
+        || src.ends_with("かもしれません"))
+        && has(dst, &["肯定", "一定", "绝对", "毫无疑问"])
+        && !has(
+            dst,
+            &[
+                "不一定",
+                "未必",
+                "也许",
+                "可能",
+                "说不定",
+                "或许",
+                "大概",
+                "不肯定",
+                "不绝对",
+                "没准",
+                "恐怕",
+                "不敢肯定",
+            ],
+        )
+        && !src.contains([',', '，', '?', '？'])
+    {
+        issues.push("推测可能被译为肯定，请核实原文的确定程度".into());
+    }
+    for (en, ja, names) in [
+        ("sunrise", "夜明け", &["日出", "天亮", "破晓"]),
+        ("sunset", "日没", &["日落", "日暮", "落日"]),
+    ] {
+        for (prep, when, opposite) in [("before", "前", "后"), ("after", "后", "前")] {
+            if (src.starts_with(&format!("{prep} {en},"))
+                || src.starts_with(&format!("{ja}{when}に")))
+                && names
+                    .iter()
+                    .any(|name| dst.starts_with(&format!("{name}{opposite}")))
+            {
+                issues.push("事件先后可能颠倒，请核实时间关系".into());
+            }
+        }
+    }
     if changed_experiencer(src, dst) {
         issues.push("主客体可能颠倒，请核实谁对谁失望、是否为使役".into());
     } else if reversed_transfer(src, dst) {

@@ -131,7 +131,7 @@ def exercise(tmp, url):
     assert fixed and all(obj["task"] != "analyze" for _,obj in fixed)
     # The hello fixture has separate name and story batches. Only the
     # latter need the supplied world. No batch may invent an alternative.
-    stories = [obj for _,obj in fixed if any(item["kind"] not in ("Character","Interface") for item in obj["items"])]
+    stories = [obj for _,obj in fixed if any(item.get("kind",obj["context"].get("kind")) not in ("Character","Interface") for item in obj["items"])]
     assert stories and len(stories)<len(fixed)
     for _,obj in fixed:
         if obj in stories:

@@ -5,7 +5,7 @@ use serde_json::Value;
 mod styles;
 
 const POLISH:&str="全文精校。先保证忠实，检查否定、条件、人物关系、时间顺序及前后称谓，再改善生硬表述。自然准确的句子原样返回，不润色扩写。";
-pub const VERSION: &str = "0.8.1";
+pub const VERSION: &str = "0.9.1";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Variant {

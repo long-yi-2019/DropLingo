@@ -4,7 +4,8 @@ use droplingo_core::{control_ranges, Entry};
 use serde_json::Value;
 use std::fmt::Write;
 
-pub(super) const INSTRUCTION: &str = "\n⟦数字⟧是不可译的占位符。按各条 source 原样、原序逐个复制到对应译文，不能跨条挪用、增删、改写或自行补全标签。";
+pub(super) const INSTRUCTION: &str =
+    "\n⟦数字⟧占位符按各条 source 原样同序复制，勿跨条、增删、改写或补全标签。";
 pub(super) const REPAIR: &str =
     "\n本次为补译。逐项核对 source 的控制符及阿拉伯数字，保留原样和重复次数，不省略、不写成汉字。";
 

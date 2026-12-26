@@ -693,3 +693,40 @@ fn compact_requests_share_one_route_only_when_every_branch_agrees() {
     assert_eq!(requests[0]["items"], requests[1]["items"]);
     assert!(requests[0].to_string().len() + 170 < requests[1].to_string().len());
 }
+
+#[test]
+fn grouped_review_reasons_keep_all_ids_and_only_hoist_uniform_kinds() {
+    let mut lines = ["First.", "Second.", "Third.", "Fourth."].map(row);
+    let reply = (0..4)
+        .map(|i| json!({"id":i,"text":"好。"}))
+        .collect::<Vec<_>>();
+    let response = support::http(
+        200,
+        &json!({"choices":[{"message":{"content":json!({"translations":reply}).to_string()}}]})
+            .to_string(),
+    );
+    let ctx = json!({"mode":"quality","issues":[{"id":0,"reason":"待核对"},{"id":1,"reason":"否定"},{"id":2,"reason":"待核对"},{"id":3,"reason":"待核对"}]});
+    let (_, reqs) = support::serve(&[response.clone(), response], |base| {
+        let api = OpenAiTranslator::new(&base, "m", "", Duration::from_secs(3)).unwrap();
+        let draft = vec!["初稿。".to_string(); 4];
+        api.review(&lines, &ctx, &draft, &|| false).unwrap();
+        lines[2].kind = Kind::Choice;
+        api.review(&lines, &ctx, &draft, &|| false).unwrap();
+    });
+    for (index, r) in reqs.iter().enumerate() {
+        let data: Value =
+            serde_json::from_str(r.body["messages"][1]["content"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            data["context"]["issues"],
+            json!([{"ids":[0,2,3],"reason":"待核对"},{"id":1,"reason":"否定"}])
+        );
+        if index == 0 {
+            assert_eq!(data["context"]["kind"], "Narration");
+            assert!(data["items"][2].get("kind").is_none());
+        } else {
+            assert_eq!(data["items"][2]["kind"], "Choice");
+            assert!(data["context"].get("kind").is_none());
+        }
+        assert_eq!(data["items"][3]["draft"], "初稿。");
+    }
+}

@@ -464,7 +464,14 @@ impl OpenAiTranslator {
         } else {
             Vec::new()
         };
-        if !maps.is_empty() {
+        // A protected batch and the next plain one should have the same
+        // system prefix. Leave very small windows room for the source.
+        let stable = recovery
+            && self.variant == prompts::Variant::D
+            && context.is_some_and(|c| {
+                c["protectControls"] == true && c["budget"].as_u64().is_some_and(|n| n >= 2048)
+            });
+        if !maps.is_empty() || stable {
             prompt.push_str(protect::INSTRUCTION);
         }
         let mut data = json!({"items":items});
@@ -488,6 +495,12 @@ impl OpenAiTranslator {
                 c.remove("preserveDigits");
                 c.remove("protectControls");
                 c.remove("repair");
+            }
+            if self.variant == prompts::Variant::D
+                && matches!(context["mode"].as_str(), Some("quality" | "fast"))
+            {
+                compact_branch(&mut data["context"], batch.len());
+                compact_items(&mut data, batch);
             }
             if let Err(error) = fit_budget(&prompt, &mut data) {
                 // A longer marker prompt may no longer fit a preplanned batch.
@@ -646,6 +659,75 @@ impl OpenAiTranslator {
             Value::Array(items) => items.iter().try_for_each(|v| self.check_secret(v)),
             _ => Ok(()),
         }
+    }
+}
+
+// Keep the source, draft, speaker and every identifier at their original
+// positions. Only collapse strictly identical metadata in the model message.
+fn compact_items(data: &mut Value, batch: &[Entry]) {
+    if batch.len() < 3 {
+        return;
+    }
+    if data["context"].get("kind").is_none() && batch.iter().all(|e| e.kind == batch[0].kind) {
+        data["context"]["kind"] = data["items"][0]["kind"].clone();
+        if let Some(items) = data["items"].as_array_mut() {
+            for item in items.iter_mut().filter_map(Value::as_object_mut) {
+                item.remove("kind");
+            }
+        }
+    }
+    let Some(issues) = data["context"].get("issues").and_then(Value::as_array) else {
+        return;
+    };
+    if issues.len() != batch.len()
+        || !issues.iter().enumerate().all(|(i, x)| {
+            x["id"] == i && x.get("reason").is_some() && x.as_object().is_some_and(|o| o.len() == 2)
+        })
+    {
+        return;
+    }
+    let mut grouped: Vec<Value> = Vec::new();
+    for issue in issues {
+        if let Some(found) = grouped.iter_mut().find(|x| x["reason"] == issue["reason"]) {
+            if let Some(ids) = found["ids"].as_array_mut() {
+                ids.push(issue["id"].clone());
+            } else {
+                *found = json!({"reason":issue["reason"],"ids":[found["id"],issue["id"]]});
+            }
+        } else {
+            grouped.push(issue.clone());
+        }
+    }
+    data["context"]["issues"] = Value::Array(grouped);
+}
+
+// The planner keeps per-item branches for editing and reuse. A request can
+// carry the common branch once, without dropping any route-specific notes.
+// Do not fold alternatives for ambiguous keys or unlinked dynamic items.
+fn compact_branch(context: &mut Value, count: usize) {
+    let Some(routes) = context.get("routes").and_then(Value::as_array) else {
+        return;
+    };
+    if routes.len() != count || count < 3 || context.get("branch").is_some() {
+        return;
+    }
+    let Some(branch) = routes[0]["branch"].as_u64().filter(|&b| b != 0) else {
+        return;
+    };
+    if !routes
+        .iter()
+        .enumerate()
+        .all(|(i, r)| r["branch"] == branch && r["id"] == i)
+    {
+        return;
+    }
+    let bare = |r: &Value| r.as_object().is_some_and(|o| o.len() == 2);
+    if routes.iter().filter(|r| bare(r)).take(2).count() != 2 {
+        return;
+    }
+    context["branch"] = json!(branch);
+    if let Some(rows) = context["routes"].as_array_mut() {
+        rows.retain(|r| !bare(r));
     }
 }
 

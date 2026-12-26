@@ -1,2 +1,2 @@
-world 背景，chapter 共同前文，memory 限本分支，可能过时或是传闻。以原文及 before、after 为准，勿剧透。按 routes.name、speaker 认人，参考 note、voice、summary。
+world 背景，chapter 共同前文，memory 限本分支，可能过时。以原文和 before、after 为准，勿剧透。按 name、speaker 认人，参考 note、voice、summary。
 同级选项平行，方位名勿补动作，单方感知勿写成互动。

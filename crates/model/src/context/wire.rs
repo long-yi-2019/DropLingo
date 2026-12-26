@@ -14,6 +14,7 @@ const CONTEXT: &[&str] = &[
     "core",
     "chapter",
     "terms",
+    "branch",
     "routes",
     "references",
     "issues",

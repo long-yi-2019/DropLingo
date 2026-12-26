@@ -139,12 +139,12 @@ impl Job {
         if matches!(self.arm.as_str(), "game" | "game-quality" | "game-polish") && phase != "plan" {
             return self.verify_game(self.client(live, ledger)?);
         }
-        if self.arm == "judge" {
+        if matches!(self.arm.as_str(), "judge" | "judge-091") {
             if phase == "plan" {
                 return Err("请使用已生成的匿名题目。".into());
             }
             let file = self.questions.as_ref().ok_or("请提供匿名题目。")?;
-            return judge(file, self.writer()?, self.client(live, ledger)?);
+            return judge(self, file, self.writer()?, self.client(live, ledger)?);
         }
         let arm = self.arm()?;
         let scan = self.corpus()?;
@@ -216,7 +216,25 @@ fn write_row(file: &mut File, row: &Value) -> Result<(), String> {
     writeln!(file, "{row}").map_err(|_| WRITE.into())
 }
 
-fn judge(path: &Path, mut out: File, client: OpenAiTranslator) -> Result<(), String> {
+impl Job {
+    fn verify_severity(&self, scores: &[Value], length: usize) -> Result<(), String> {
+        if self.arm != "judge-091" {
+            return Ok(());
+        }
+        let err = "严重错误必须按当前场景的局部行号列出，每项一次。";
+        for row in scores {
+            let mut seen = std::collections::HashSet::new();
+            for id in row["severe"].as_array().ok_or(err)? {
+                let id = id.as_u64().ok_or(err)?;
+                if id >= length as u64 || !seen.insert(id) {
+                    return Err(err.into());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+fn judge(job: &Job, path: &Path, mut out: File, client: OpenAiTranslator) -> Result<(), String> {
     let contents = fs::read_to_string(path).map_err(|_| "无法加载盲评题目。")?;
     for (index, line) in contents.lines().enumerate() {
         let q: Value = serde_json::from_str(line).map_err(|_| "题目 JSON 无效。")?;
@@ -225,9 +243,14 @@ fn judge(path: &Path, mut out: File, client: OpenAiTranslator) -> Result<(), Str
             .filter(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
             .ok_or("缺少盲评批次标识。")?;
         let data = blind_question(&q, index)?;
-        let result = client.assess(data)?;
+        let result = if job.arm == "judge-091" {
+            client.assess_scene(data)?
+        } else {
+            client.assess(data)?
+        };
         let scores = result["scores"].as_array().ok_or("缺少评分。")?;
         check_scores(scores, q["candidates"].as_array().unwrap().len())?;
+        job.verify_severity(scores, q["items"].as_array().unwrap().len())?;
         write_row(
             &mut out,
             &json!({"id":index,"reviewId":token,"scores":scores}),
