@@ -129,7 +129,8 @@ pub(super) struct Audit {
     pub(super) indices: HashMap<Id, Id>,
     pub(super) open_fields: HashSet<Id>,
     pub(super) writes: HashSet<String>,
-    unbound: HashSet<String>,
+    pub(super) stale: HashSet<Id>,
+    pub(super) unbound: HashSet<String>,
     pub(super) wrapped: HashSet<Id>,
     bytes: usize,
     disabled: bool,
@@ -144,6 +145,7 @@ struct Observed {
     source: String,
     screen: Option<String>,
     args: Vec<(String, Option<Id>, bool)>,
+    guards: Vec<paths::Fact>,
 }
 #[derive(Default)]
 pub(in crate::extract) struct Observer {
@@ -207,6 +209,18 @@ impl Observer {
         if deleting {
             code_tokens = &code_tokens[1..]
         }
+        // The store shorthand can override a global defined in another file.
+        // Do not rely on the initial type when a later direct write is opaque.
+        if code(code_tokens, 0) == "store"
+            && code(code_tokens, 1) == "."
+            && identifier(code(code_tokens, 2))
+            && code(code_tokens, 3) == "="
+            && code(code_tokens, 4) != "="
+        {
+            let field = code_tokens[2].code;
+            a.writes.insert(field.into());
+            a.bytes += field.len() + 32;
+        }
         let owner = code(code_tokens, 0);
         if identifier(owner) {
             let mut pos = 1;
@@ -234,6 +248,24 @@ impl Observer {
             if subscript_write || mutator {
                 a.bytes += owner.len() + 32;
                 a.writes.insert(owner.into());
+                // A write through a local alias affects the original record too.
+                let mut node = unit.local(owner);
+                for _ in 0..MAX_DEPTH {
+                    match node.and_then(|id| p.values.get(id)) {
+                        Some(Value::Name(n, inner)) => {
+                            a.bytes += n.len() + 32;
+                            a.writes.insert(n.clone());
+                            node = Some(*inner)
+                        }
+                        Some(Value::Global(n)) => {
+                            a.bytes += n.len() + 32;
+                            a.writes.insert(n.clone());
+                            break;
+                        }
+                        Some(Value::Read(inner, _)) => node = Some(*inner),
+                        _ => break,
+                    }
+                }
             }
         }
         for (i, token) in t.iter().enumerate() {
@@ -313,13 +345,15 @@ impl Observer {
         if args.is_empty() {
             return;
         }
-        a.bytes += source.len() + args.len() * 160 + 128;
+        let guards = unit.conditions();
+        a.bytes += source.len() + args.len() * 160 + 128 + std::mem::size_of_val(guards.as_slice());
         if a.bytes > 8 << 20 {
             a.disabled = true;
             return;
         }
         a.replaced.extend(start..p.sites.len());
         a.pairs.push(Observed {
+            guards,
             loc,
             source,
             screen: self.screen.as_ref().map(|x| x.1.clone()),
@@ -526,6 +560,7 @@ impl Program {
                 .expressions
                 .get(&index)
                 .map_or(sink, String::as_str);
+            engine.guards = self.paths.sites.get(&index).cloned().unwrap_or_default();
             let f = engine.explain(&loc.file, loc.line, source, &[id], false);
             a.push(Site {
                 file: loc.file.clone(),
@@ -587,18 +622,24 @@ impl Program {
                 (true, false, _) => State::Raw,
                 (false, true, _) => State::Lookup,
             };
-            let finding = (state == State::Unknown).then(|| {
+            let finding = (state == State::Unknown
+                || state == State::Raw && !safe_pair && types::enumeration(&facts.keys))
+            .then(|| {
+                engine.guards.clone_from(&obs.guards);
+                engine.screen = obs.screen.as_deref();
                 let mut values = Vec::new();
-                for (name, local, _) in &obs.args {
+                for (_, local, _) in &obs.args {
                     if let Some(id) = local {
                         values.push(*id)
-                    } else if let Some(ids) = self.globals.get(name).filter(|v| v.len() <= MAX_FAN)
-                    {
-                        values.extend(ids)
                     } else {
                         values.push(UNKNOWN)
                     }
                 }
+                engine.names = obs
+                    .args
+                    .iter()
+                    .map(|(n, id, _)| if id.is_none() { Some(n.clone()) } else { None })
+                    .collect();
                 Box::new(engine.explain(&obs.loc.file, obs.loc.line, &obs.source, &values, true))
             });
             a.push(Site {
@@ -716,6 +757,10 @@ impl Report {
                     }
                     "risk" => {
                         result.risks += 1;
+                        continue;
+                    }
+                    _ if item.state != State::Unknown => {
+                        result.unverified += 1;
                         continue;
                     }
                     _ => (),

@@ -77,7 +77,10 @@ impl Unit {
             if first.bytes().all(|b| b.is_ascii_digit()) {
                 return p.node(Value::Typed(types::Op::Int));
             }
-            if first == "None" || !identifier(first) {
+            if first == "None" {
+                return p.node(Value::Typed(types::Op::None));
+            }
+            if !identifier(first) {
                 return UNKNOWN;
             }
             return self.lookup(p, first);
@@ -197,6 +200,20 @@ impl Unit {
                 )));
             }
         }
+        if first == "globals"
+            && code(t, 1) == "("
+            && code(t, 2) == ")"
+            && code(t, 3) == "."
+            && code(t, 4) == "get"
+            && code(t, 5) == "("
+            && close(t, 5) == Some(t.len())
+            && self.local("globals").is_none()
+        {
+            let parts = split(&t[6..t.len() - 1], ",");
+            if parts.len() == 2 && parts[1].len() == 1 && parts[1][0].code == "0" {
+                return p.node(Value::Typed(types::Op::DynamicCount));
+            }
+        }
         if code(t, t.len() - 1) == ")" {
             if let Some(start) = t.iter().position(|x| x.code == "(") {
                 if close(t, start) != Some(t.len()) {
@@ -207,6 +224,23 @@ impl Unit {
                 };
                 let args = self.args(p, &t[start + 1..t.len() - 1], next);
                 let arg = |idx: usize| args.get(idx).map_or(UNKNOWN, |x| x.1);
+                if self.local(&name).is_some()
+                    && matches!(
+                        name.as_str(),
+                        "int"
+                            | "bool"
+                            | "str"
+                            | "len"
+                            | "float"
+                            | "max"
+                            | "min"
+                            | "range"
+                            | "dict"
+                            | "Character"
+                    )
+                {
+                    return UNKNOWN;
+                }
                 match name.as_str() {
                     "_" | "__" | "renpy.translate_string" => {
                         let wrapped = p.node(Value::Name(name.clone(), arg(0)));
@@ -215,6 +249,11 @@ impl Unit {
                         }
                         return wrapped;
                     }
+                    "renpy.input" => return p.node(Value::Typed(types::Op::Input)),
+                    "renpy.call_screen" if matches!(p.direct(arg(0)),Some(Value::Text(n,_)) if n=="input") => {
+                        return p.node(Value::Typed(types::Op::Input))
+                    }
+                    "dict" if args.iter().any(|(k, _)| k.is_none()) => return UNKNOWN,
                     "dict" => {
                         return p.node(Value::Fields(
                             args.into_iter()
@@ -222,23 +261,26 @@ impl Unit {
                                 .collect(),
                         ))
                     }
-                    "renpy.input" | "renpy.call_screen" | "renpy.notify" | "renpy.show_screen" => {
-                        return UNKNOWN
-                    }
+                    "renpy.call_screen" | "renpy.notify" | "renpy.show_screen" => return UNKNOWN,
                     _ => (),
                 }
                 if let Some((obj, method)) = name.rsplit_once('.') {
+                    if method == "strip" && args.is_empty() && identifier(obj) {
+                        let id = self.lookup(p, obj);
+                        return p.node(Value::Typed(types::Op::Strip(id)));
+                    }
                     if method == "get" && identifier(obj) {
                         if !matches!(code(t, start + 2), "," | ")") {
                             return UNKNOWN;
                         }
                         let Some(key) = t.get(start + 1).copied().and_then(string) else {
-                            return UNKNOWN;
+                            let obj = self.lookup(p, obj);
+                            return p.node(Value::Typed(types::Op::MapGet(obj, arg(1))));
                         };
                         let base = self.lookup(p, obj);
                         if let Some(Value::Fields(fields)) = p.direct(base) {
                             if !fields.iter().any(|(k, _, _)| k == &key) {
-                                return arg(1);
+                                return p.node(Value::Typed(types::Op::DefaultValue(base, arg(1))));
                             }
                             return p.node(Value::Read(base, Key::Field(key)));
                         }

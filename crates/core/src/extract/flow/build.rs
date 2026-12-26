@@ -46,6 +46,17 @@ impl Unit {
         if !identifier(name) {
             return;
         }
+        if self
+            .blocks
+            .iter()
+            .rev()
+            .take_while(|b| matches!(b.body, Body::Join { .. }))
+            .any(|b| matches!(&b.body,Body::Join{tests,..} if tests.is_empty()))
+        {
+            if let Some(earlier) = self.local(name) {
+                p.audit.stale.insert(earlier);
+            }
+        }
         let id = p.node(Value::Name(name.into(), id));
         let unit = self.scope();
         if matches!(unit.body, Body::File | Body::Label) || unit.globals.contains(name) {

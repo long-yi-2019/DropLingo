@@ -62,7 +62,7 @@ impl Walker<'_> {
                     let b = match &fact.test {
                         paths::Test::Truth => !s.is_empty(),
                         paths::Test::Equals(v) => v.as_ref() == s,
-                        paths::Test::Invocation(_) => break,
+                        paths::Test::Invocation(_) | paths::Test::PositiveNumber => break,
                     };
                     return Ok(b == fact.positive);
                 }
@@ -362,6 +362,9 @@ impl Walker<'_> {
                     return;
                 }
                 self.union(&f.results, keys, &bound, out);
+            }
+            Value::Typed(types::Op::DefaultValue(_, fallback)) => {
+                self.walk(*fallback, keys, bindings, out)
             }
             Value::Concat(parts) if keys.is_empty() => self.concat(parts, bindings, out),
             _ => out.partial = true,

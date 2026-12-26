@@ -24,6 +24,7 @@ pub(super) struct Fact {
 #[derive(Clone, Eq, PartialEq)]
 pub(super) enum Test {
     Truth,
+    PositiveNumber,
     Equals(Arc<str>),
     Invocation(Id),
 }
@@ -151,6 +152,8 @@ impl Unit {
         let name = code(t, 0);
         let test = if t.len() == 1 && identifier(name) {
             Some(Test::Truth)
+        } else if t.len() == 3 && identifier(name) && code(t, 1) == ">" && code(t, 2) == "0" {
+            Some(Test::PositiveNumber)
         } else if t.len() == 4
             && identifier(name)
             && matches!(code(t, 1), "=" | "!")
