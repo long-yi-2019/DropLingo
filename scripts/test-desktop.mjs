@@ -13,15 +13,19 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const {values: {distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
+const {values: {'upgrade-from': upgrade, distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
   args: process.argv.slice(2), options: {
-    lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
+    'upgrade-from': {type:'string'}, lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
     lycoris: {type: 'boolean'}, sharing: {type: 'boolean'}, distributions: {type: 'boolean'}, modes: {type: 'boolean'},
   }, allowPositionals: true,
 })
 const exe = resolve(executable ?? join(root, 'apps/desktop/src-tauri/target/release/DropLingo.exe'))
 const { chromium } = createRequire(join(root, '.tools/desktop-test/package.json'))('playwright-core')
 await access(exe)
+if (upgrade) {
+  assert.ok(modes, '--upgrade-from requires --modes')
+  await access(resolve(upgrade))
+}
 await mkdir(join(root, 'target'), { recursive: true })
 const work = await mkdtemp(join(root, 'target', 'desktop-'))
 console.log(work)
@@ -134,9 +138,9 @@ const env = {...process.env, LOCALAPPDATA:work, APPDATA:work,
   WEBVIEW2_USER_DATA_FOLDER:profile,
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port=0'}
 let app, browser, page
-async function launch(dir) {
+async function launch(dir, binary = exe) {
   browser = undefined
-  app = spawn(exe, [], {env: {...env, WEBVIEW2_USER_DATA_FOLDER:dir}, cwd:work, windowsHide:true})
+  app = spawn(binary, [], {env: {...env, WEBVIEW2_USER_DATA_FOLDER:dir}, cwd:work, windowsHide:true})
   for (let attempt=0; attempt<160; attempt++) {
     if (app.exitCode !== null) throw new Error('Desktop exited ' + app.exitCode)
     try {
@@ -152,7 +156,7 @@ async function launch(dir) {
   page.on('pageerror', console.error)
 }
 try {
-  await launch(profile)
+  await launch(profile, upgrade ? resolve(upgrade) : exe)
   const button = name => page.getByRole('button', {name, exact: typeof name === 'string'})
   const preflight = () => page.getByRole('dialog', {name:'确认预检提示'})
   const acceptPreflight = async before => {
@@ -796,8 +800,15 @@ label start:
           await stopped
         }
         await launch(join(work,'restart-profile'))
-        await pick(path)
+        // V1.0 has no shelf. V1.1 remembers the game across webview profiles.
+        await page.getByRole('main').first().waitFor()
+        if (upgrade || !await page.locator('.studio').count()) await pick(path)
         await button('继续汉化').waitFor()
+        if (upgrade) {
+          await button('打开 ' + titles.hello).waitFor()
+          assert.equal(slowTurn, inFlight)
+          console.log('PASS legacy paused task restored and indexed without an automatic request')
+        }
       }
       mode = 'normal'
       const retry = sent.length
