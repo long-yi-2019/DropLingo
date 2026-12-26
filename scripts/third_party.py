@@ -23,10 +23,15 @@ RUNTIME = {
     "worker/UNRPYC-LICENSE.txt": ROOT / "target/worker/UNRPYC-LICENSE.txt",
     "replay/sdk/LICENSE.txt": SDK / "LICENSE.txt",
 }
+VERSION = json.loads((DESKTOP / "src-tauri/tauri.conf.json").read_bytes())["version"]
+SOURCE_ARCHIVE = f"DropLingo-{VERSION}-third-party-sources.zip"
 REVIEW = [
     "本清单记录第三方材料。DropLingo 自有源码采用 GPL-3.0-only，许可全文见 LICENSE，第 7 条汉化补丁输出例外见 PATCH-EXCEPTION.txt。",
-    "公开发布前请核对拟分发的运行组件、Microsoft 运行库与工具链的再分发条件。",
-    "请核对 LGPL、MPL 等组件的源代码获取方式和拟采用的分发方式。"
+    f"第三方源码与构建说明见同版本附件 {SOURCE_ARCHIVE}。请与软件包同时提供下载。",
+    "项目下载页 https://github.com/long-yi-2019/DropLingo/releases 。源码附件包含 MPL Rust 包、Prism、certifi、Ren’Py 回放源文件及 LGPL 依赖和补丁。",
+    "回放使用原装 prism.dll。使用修改后的组件复测时，须从源码重建并重新核对隔离回放所需的 SDK 摘要。",
+    "CPython 随附的 vcruntime140.dll 和 vcruntime140_1.dll 为 Microsoft 组件。使用或继续分发时须遵守 worker/PYTHON-LICENSE.txt 中的 Microsoft Distributable Code 条款，限 Windows。",
+    "GNU 目标代码的 GCC 运行库例外见 Rust 标准库条目所附的 COPYING.RUNTIME 同文许可，回放线程库许可见 replay/sdk/lib/py3-windows-x86_64/libwinpthread-1.txt。",
     "清单按依赖图收录，包含构建工具，无法仅凭此表判断最终链接范围。",
 ]
 
@@ -162,7 +167,8 @@ def collect(loader):
     rust_version = subprocess.check_output(["rustc", "--version"], text=True).split()[1]
     add("Runtime", "Rust standard library", rust_version, "MIT OR Apache-2.0, other components listed",
         f"https://github.com/rust-lang/rust/tree/{rust_version}/library",
-        [copyright_text, *(p.read_bytes() for p in sorted((lib / "licenses").glob("*.txt")))])
+        [copyright_text, (lib.parent / "COPYING.RUNTIME").read_bytes(),
+         *(p.read_bytes() for p in sorted((lib / "licenses").glob("*.txt")))])
     sqlite = (by_name["libsqlite3-sys"] / "sqlite3/sqlite3.h").read_text("utf-8")
     sqlite_version = re.search(r'^#define SQLITE_VERSION\s+"([\d.]+)"', sqlite, re.M)[1]
     add("Runtime", "SQLite", sqlite_version, "Public domain", "https://sqlite.org/copyright.html",
@@ -186,7 +192,7 @@ def collect(loader):
         "See the included SDK license for the embedded Python, codecs, libraries and source locations.")
 
     components.sort(key=lambda row: (row["group"], row["name"], row["version"]))
-    catalog = {"target": TARGET, "components": components, "review": REVIEW}
+    catalog = {"target": TARGET, "source_archive": SOURCE_ARCHIVE, "components": components, "review": REVIEW}
     files["licenses/index.json"] = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     lines = ["DropLingo · 第三方组件与许可 / Third-party notices", "",
              "许可原文和声明见各项所列的包内文件，相同内容只保留一份。", *REVIEW,
@@ -226,3 +232,15 @@ def verify_notices(bundle: ZipFile):
     for name, content in expected.items():
         if name not in names or bundle.read(name) != content:
             raise ValueError(f"Unexpected license contents: {name}")
+
+
+if __name__ == "__main__":
+    import argparse
+    from third_party_sources import build
+
+    parser = argparse.ArgumentParser(description="Prepare the third-party source companion on D:")
+    parser.add_argument("--sources", action="store_true", required=True)
+    parser.add_argument("--download", action="store_true", help="fetch missing pinned source inputs")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/third-party")
+    args = parser.parse_args()
+    build(args.output, args.download, rust_packages(), VERSION, SOURCE_ARCHIVE)

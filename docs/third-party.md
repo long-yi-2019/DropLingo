@@ -26,16 +26,29 @@
 | [webview2-rs 绑定](https://github.com/wravery/webview2-rs/blob/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE) 与[宏](https://github.com/wravery/webview2-rs/blob/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE) | 两个源码修订的 MIT 文本相同。[本地副本](../scripts/notices/webview2-rs.txt) SHA-256 为 `0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73`。锁定组件的源码修订变化时须再次核对。 |
 | [selectors](https://crates.io/crates/selectors) 和 [tauri-plugin](https://crates.io/crates/tauri-plugin) | 前者保留源码的 MPL-2.0 声明并附本地 cssparser 的同版许可全文，后者取同一仓库同一修订的 tauri 许可。 |
 
-## 复测与发布前复核
+## V1.0 分发复核
 
-按开发指南准备 SDK、解析器、前端依赖及 Windows GNU 发布构建后，执行以下命令。打包只读取本地依赖，不下载许可。
+| 随包内容 | 如何核对和提供源码 |
+|---|---|
+| WebView2 与系统组件 | 只带上表的加载器及其许可。Windows 10/11 使用[系统着色器编译器](https://learn.microsoft.com/en-us/gaming/gdk/docs/features/common/packaging/packaging-framework-packages?view=gdk-2604)，打包和隔离回放均排除 SDK 中的 `d3dcompiler_47.dll`。回放其余文件仍逐个纳入固定摘要。 |
+| CPython 3.13.17 | 解析器的两个 `vcruntime140*.dll` 原样取自 [Windows 官方嵌入包](https://www.python.org/ftp/python/3.13.17/)，只作为该解释器的依赖提供。使用和再分发须遵守 `worker/PYTHON-LICENSE.txt` 的 Microsoft Distributable Code 条件，保留声明、限 Windows 使用，不能暗示微软背书。单独分发 VC++ 运行库须另行核对 [Microsoft 条款](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files?view=msvc-170)。 |
+| GNU 工具链 | 没有随包分发编译器。Rust 标准库条目附 GNU 工具链的 [GCC 运行库例外](https://spdx.org/licenses/GCC-exception-3.1.html)文本，适用范围以各目标文件声明和编译方式为准。回放带的 `libwinpthread-1.dll` 使用配套的 MinGW-w64 许可，位于 DLL 同目录。 |
+| Ren’Py 8.6.2 | 按[官方许可与源码说明](https://www.renpy.org/doc/html/license.html)和[发布页](https://www.renpy.org/release/8.6.2)，附上引擎、pygame、C 扩展源码、同版本 [renpy-build](https://github.com/renpy/renpy-build/tree/e81edff3e5260a3bd505178126d1cc48aa4655f4) 的构建逻辑、FFmpeg 4.3.1 和 FriBidi 1.0.7 源码及补丁。保留 SDK 的 LGPL 等许可原文，附件提供修改库后重新构建与复测的说明。 |
+| MPL 组件 | 按 [MPL 2.0 第 3 节](https://www.mozilla.org/en-US/MPL/2.0/)提供 5 个 Rust 源码包 `cssparser`、`cssparser-macros`、`dtoa-short`、`option-ext`、`selectors`。另附 [Prism 0.18.3](https://github.com/ethindp/prism/releases/tag/v0.18.3) 和 [certifi 2026.10.23](https://pypi.org/project/certifi/2026.10.23/) 源码。回放中的 Prism DLL 与上游 x64 动态发行版逐字节一致，certifi 证书文件与源码包一致。 |
+
+## 生成与校验
+
+按[开发指南](development.md)准备 SDK、解析器、前端依赖及 Windows GNU 发布构建。首次运行以下命令准备第三方源码。下载限 D 盘的 `.tools/release-source-cache`，复用本地材料时去掉 `--download`。便携包本身的构建只读取本地依赖。
 
 ```powershell
 . ./scripts/dev-env.ps1
+python -B -X utf8 scripts/third_party.py --sources --download
+python -B -X utf8 scripts/test-third-party-sources.py
 python -B -X utf8 scripts/test-third-party.py
+python -B -X utf8 scripts/replay/test_sdk.py
 python -B -X utf8 scripts/package.py
 ```
 
-打包时重新生成期望清单，比较 ZIP 内每份声明和外置的四份许可。遇到未知加载器、缺失文本、重复路径或内容不一致会阻止交付。第三方组件变更时，应检查上游来源、版本、正文和回归结果，再更新固定摘要。
+[源码生成器](../scripts/third_party_sources.py)检查上游归档摘要、两份 Cargo 锁文件和 SDK 子集，拒绝摘要不符的输入。输出在 `dist/third-party/`，包含 `DropLingo-1.0.0-third-party-sources.zip` 和校验文件。包内 `sources.json` 可核对上游链接、版本和每个文件的 SHA-256。它只收录本次选用的源码，完整编译仍需按上游说明准备工具链和其余依赖。
 
-公开发布前，仍需人工核对实际分发的 Microsoft 运行库、GNU 工具链运行组件、[Ren’Py 的许可与源码说明](https://www.renpy.org/doc/html/license.html)和其他 LGPL、MPL 组件的源码提供方式。自动检查验证清单与本机依赖的一致性，不能替代分发授权审查。
+对外提供下载时，在同一版本页面一并放置便携包、对应项目源码、第三方源码附件及校验值。保留组件许可和来源，避免把项目的 GPL 授权或补丁输出例外套用到第三方材料。组件版本、编译方式或发布渠道变更时复核相关条款。当前记录只覆盖本次 Windows 构建，未从头重建全部上游二进制。
