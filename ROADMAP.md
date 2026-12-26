@@ -2,7 +2,7 @@
 
 [项目首页](README.md) · [玩家手册](docs/guide.md) · [开发指南](docs/development.md) · [系统设计和流程图](docs/architecture.md) · [版本记录](CHANGELOG.md) · [迭代与维护](docs/process.md)
 
-**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。下一版范围待确认。
+**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。V1.0.1 优先修复动态界面漏译，V1.1 界面预览保留在独立开发线上。
 
 **早期记录**　[V0.8.4 验收](docs/verification/v0.8.4/README.md)中长样本自动修复 5/7，低于 95% 目标，2 条保留原文，可手动补译。
 
@@ -32,9 +32,16 @@
 | 5.6 | V0.9.1 · 质量与成本 | 参考已有中文，对照新译文 | 已完成，[实测结果](docs/verification/v0.9.1/README.md) |
 | 5.7 | V0.9.2 · 体验与可靠性 | 首次使用、失败恢复、备份及撤回 | 已完成，整包复验通过 |
 | 6 | V1.0 RC → V1.0 · Windows 发布 | 干净环境、游戏验收、许可清点及本地候选包 | 已验收并发布 V1.0.0 |
+| 6.1 | V1.0.1 · 翻译引擎 | 最终显示文本提取、覆盖检查、补丁增量修复 | 开发中 |
 | 7 | V1.x · APK | 在电脑上翻译 Android 安装包，另行评估安装及存档影响 | 后置 |
 
 Agent 与 APK 后置。后续新增版本先确认计划。
+
+## V1.0.1 · 动态界面翻译
+
+1. 用自制菜单先复现传参、大小写变换和旧补丁漏译，再扩展跨 Screen 数据流、常量传播与有限字符串分析。
+2. 在完整性检查中对照最终显示文本与已装补丁。保留既有译稿，优先本地复用，冲突交给玩家核对，验证备份和恢复。
+3. 在独立副本回归 Cosy Cafe、Goddesses’ Whim、Lycoris Radiata。图片内文字不在本轮范围。
 
 ## Windows V1.0 正式版
 
