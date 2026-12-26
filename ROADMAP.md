@@ -2,7 +2,7 @@
 
 [项目首页](README.md) · [玩家手册](docs/guide.md) · [开发指南](docs/development.md) · [系统设计和流程图](docs/architecture.md) · [版本记录](CHANGELOG.md) · [迭代与维护](docs/process.md)
 
-**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。V1.1 正在进行首轮界面改版，先验收游戏库、昼夜模式和基础布局。
+**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。V1.1 首轮本地预览已完成，游戏库、昼夜模式和基础布局待验收。
 
 **早期记录**　[V0.8.4 验收](docs/verification/v0.8.4/README.md)中长样本自动修复 5/7，低于 95% 目标，2 条保留原文，可手动补译。
 
@@ -32,14 +32,14 @@
 | 5.6 | V0.9.1 · 质量与成本 | 参考已有中文，对照新译文 | 已完成，[实测结果](docs/verification/v0.9.1/README.md) |
 | 5.7 | V0.9.2 · 体验与可靠性 | 首次使用、失败恢复、备份及撤回 | 已完成，整包复验通过 |
 | 6 | V1.0 RC → V1.0 · Windows 发布 | 干净环境、游戏验收、许可清点及本地候选包 | 已验收并发布 V1.0.0 |
-| 7 | V1.1 · 桌面前端重构 | 游戏库、昼夜模式、基础布局 | 首轮开发中 |
+| 7 | V1.1 · 桌面前端重构 | 游戏库、昼夜模式、基础布局 | 首轮待验收 |
 | 8 | V1.x · APK | 在电脑上翻译 Android 安装包，另行评估安装及存档影响 | 后置 |
 
 Agent 与 APK 后置。后续新增版本先确认计划。
 
 ## V1.1 · 分段验收
 
-1. 首轮交付本地游戏库、昼夜模式和主界面布局。用旧版任务、可移动目录、小窗口及重启验证，不改变 V1.0 工作区。
+1. **首轮待验收**　已完成本地游戏库、昼夜模式和主界面布局。已验证旧版暂停任务续传、目录移动、窄窗口和重启恢复。参见[预览版用法](docs/guide.md#v11-预览版的游戏库)和[测试记录](CHANGELOG.md)。
 2. **首轮验收后再开始**游戏封面和图标自动识别、实时译文、翻译配置与防剧透、三花猫动画及其他工作区重构。此后再做全量发布回归。
 
 ## Windows V1.0 正式版

@@ -85,6 +85,10 @@ python scripts/test-renpy.py --cli target/release/droplingo.exe
 python scripts/test-context-patch.py --cli target/release/droplingo.exe
 npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fund playwright-core@1
 node scripts/test-desktop.mjs
+# V1.1 预览版游戏库、窗口布局、昼夜切换。使用 D 盘隔离配置及自制样例
+node scripts/test-library-desktop.mjs
+# 如果保留了 V1.0.0 便携版，可验证从旧版暂停后在当前版本继续
+node scripts/test-desktop.mjs --modes --upgrade-from dist/DropLingo-1.0.0-windows-x64/DropLingo.exe
 node scripts/test-desktop.mjs --distributions --modes
 python -X utf8 scripts/test-release-gate.py
 python -X utf8 scripts/test-third-party.py
