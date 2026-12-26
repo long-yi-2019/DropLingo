@@ -646,3 +646,50 @@ fn expensive_and_low_frequency_terms_stay_dynamic_without_losing_matched_names()
     }
     assert!(context(0)["terms"].to_string().contains("长"));
 }
+
+#[test]
+fn compact_requests_share_one_route_only_when_every_branch_agrees() {
+    let lines = (0..12)
+        .map(|i| row(format!("A different line {i}.")))
+        .collect::<Vec<_>>();
+    let ids = (0..lines.len()).collect::<Vec<_>>();
+    let replies = ids
+        .iter()
+        .map(|i| json!({"id":i,"text":format!("不同句子 {i}。")}))
+        .collect::<Vec<_>>();
+    let response = support::http(
+        200,
+        &json!({"choices":[{"message":{"content":json!({"translations":replies}).to_string()}}]})
+            .to_string(),
+    );
+    let ((), reqs) = support::serve(&[response.clone(), response], |base| {
+        let api = OpenAiTranslator::new(&base, "m", "", Duration::from_secs(3)).unwrap();
+        let mut scenes: Vec<_> = ids.iter().copied().map(route).collect();
+        let opt = quality();
+        for different in [false, true] {
+            if different {
+                scenes[7].branch = 8;
+            }
+            let plan = Plan::new(&lines, &scenes, &opt).unwrap();
+            let mut ctx = plan.context(&lines, &ids, &opt, &Default::default());
+            ctx["routes"][2]["voice"] = json!({"source":"Wait","target":"等等"});
+            api.contextual(&lines, &ctx, &|| false).unwrap();
+        }
+    });
+    let requests = reqs
+        .iter()
+        .map(|r| {
+            serde_json::from_str::<Value>(r.body["messages"][1]["content"].as_str().unwrap())
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    let compact = &requests[0]["context"];
+    assert_eq!(compact["branch"], 1);
+    assert_eq!(compact["routes"].as_array().unwrap().len(), 1);
+    assert_eq!(compact["routes"][0]["id"], 2);
+    assert_eq!(compact["routes"][0]["voice"]["target"], "等等");
+    assert!(requests[1]["context"]["branch"].is_null());
+    assert_eq!(requests[1]["context"]["routes"][7]["branch"], 8);
+    assert_eq!(requests[0]["items"], requests[1]["items"]);
+    assert!(requests[0].to_string().len() + 170 < requests[1].to_string().len());
+}

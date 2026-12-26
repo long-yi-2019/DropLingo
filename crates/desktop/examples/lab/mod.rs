@@ -400,3 +400,25 @@ mod tests {
         assert!(check_scores(&[first, row], 2).is_err());
     }
 }
+
+#[cfg(test)]
+mod scene_review {
+    use super::*;
+    #[test]
+    fn rejects_ambiguous_or_out_of_scene_errors() {
+        let job: Job = serde_json::from_value(json!({"arm":"judge-091"})).unwrap();
+        let s = json!({"id":0,"values":[5,8,8,7,7],"reason":"wrong speaker","severe":[0]});
+        for (errors, ok) in [
+            (json!([0]), true),
+            (json!([]), true),
+            (json!([1]), false),
+            (json!([-1]), false),
+            (json!([0, 0]), false),
+            (Value::Null, false),
+        ] {
+            let mut score = s.clone();
+            score["severe"] = errors;
+            assert_eq!(job.verify_severity(&[score], 1).is_ok(), ok);
+        }
+    }
+}

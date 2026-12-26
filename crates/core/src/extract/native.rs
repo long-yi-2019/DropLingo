@@ -346,3 +346,6 @@ impl NativeChinese {
         })
     }
 }
+
+#[cfg(test)]
+mod lycoris;

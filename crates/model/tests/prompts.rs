@@ -23,7 +23,7 @@ fn baseline_keeps_the_original_message_and_review_bytes() {
     let a = |r| translation(Variant::A, &[line("Hello!")], &json!({}), r);
     assert_eq!(a(false), original);
     assert_eq!(a(true), format!("{original}\n{review}"));
-    assert_eq!(VERSION, "0.8.1");
+    assert_eq!(VERSION, "0.9.1");
     assert_ne!(analysis(Variant::A), analysis(Variant::D));
 }
 
@@ -93,6 +93,9 @@ fn full_quality_instructions_leave_room_for_a_short_exchange_and_its_drafts() {
         "主客体",
         "增译",
         "跨章",
+        "推测",
+        "先后",
+        "context.branch",
         "全文精校",
     ] {
         assert!(prompt.contains(cue), "missing {cue}");

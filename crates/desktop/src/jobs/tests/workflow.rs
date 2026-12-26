@@ -83,7 +83,7 @@ fn prompt_version_survives_option_edits_and_restarts() {
         .prepare_expert(&root, config.clone(), Intent::Create)
         .unwrap();
     let serialized = serde_json::to_value(&task).unwrap();
-    assert_eq!(serialized["promptVersion"], "0.8.1");
+    assert_eq!(serialized["promptVersion"], "0.9.1");
     assert_eq!(serialized["promptMatches"], true);
     assert_eq!(serialized["options"]["examples"], true);
     config.prompt = "保留原作停顿".into();
@@ -97,7 +97,7 @@ fn prompt_version_survives_option_edits_and_restarts() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(version, "0.8.1");
+    assert_eq!(version, "0.9.1");
     let jobs = Jobs::default();
     jobs.scan(&project.0).unwrap();
     let task = jobs.tasks(&root).unwrap().pop().unwrap();

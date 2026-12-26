@@ -248,3 +248,31 @@ fn conflicting_family_callbacks_follow_only_unambiguous_ancestors() {
         assert!(check(&scenes, wrong).is_empty(), "{source}");
     }
 }
+
+#[test]
+fn uncertainty_and_order_are_reviewed_only_when_explicitly_reversed() {
+    check(&[
+        ("Maybe he was right.", "他肯定是对的。", "推测"),
+        ("I might be late.", "我一定会迟到。", "推测"),
+        ("明日は雨かもしれない。", "明天肯定下雨。", "推测"),
+        ("Before sunrise, we left.", "日出后，我们动身了。", "先后"),
+        ("After sunset, go home.", "日落前回家。", "先后"),
+        ("夜明け前に帰った。", "天亮后回去了。", "先后"),
+    ]);
+    for (source, target) in [
+        ("Maybe he was right.", "他也许是对的。"),
+        ("Maybe he was right.", "他说得不一定对。"),
+        ("Perhaps she might come.", "也许她一定要来。"),
+        ("Before sunrise, we left.", "日出前，我们出发后就没停。"),
+        ("After sunset, go home.", "日落后赶在天黑前回家。"),
+        ("明日は雨かもしれない。", "明天不一定会下雨。"),
+        ("You might have to leave.", "你可能一定得走。"),
+    ] {
+        assert!(
+            !diagnose(&line(source), target)
+                .iter()
+                .any(|x| x.contains("推测") || x.contains("先后")),
+            "{source}"
+        );
+    }
+}
