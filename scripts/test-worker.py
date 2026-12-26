@@ -1,6 +1,5 @@
 """Offline protocol tests, using only locally generated SDK fixtures and metadata."""
 import io
-import json
 import pickle
 from pathlib import Path
 import struct
@@ -63,21 +62,11 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(slot, 2)
             data.append(zlib.decompress(raw[offset:offset+size]))
         english, japanese = run_worker(*data)
-        def unpack(reply):
-            self.assertEqual(reply[:1], b"@")
-            size, = struct.unpack_from("<I", reply, 1)
-            meta = json.loads(reply[5:5 + size])
-            self.assertFalse(meta["limited"])
-            source = reply[5 + size:]
-            self.assertEqual(source[:1], b"+")
-            self.assertTrue(any(key.startswith("start_") for key, _ in meta["originals"]))
-            return source, dict(meta["originals"])
-
-        source, originals = unpack(english)
-        self.assertIn(b"Good morning, [guest]!", source)
-        self.assertIn("Good morning, [guest]!", originals.values())
-        jp, _ = unpack(japanese)
-        self.assertIn("列車に乗る", jp.decode())
+        self.assertTrue(english.startswith(b"+"))
+        self.assertIn(b"Good morning, [guest]!", english)
+        # Native translation matching depends on the ID suffix, not line numbers.
+        self.assertRegex(english, rb'Good morning, \[guest\]!" id start_[0-9a-f]{8}')
+        self.assertIn("列車に乗る", japanese.decode())
 
     def test_rejects_wrong_shape_locks_and_invalid_objects(self):
         errors = run_worker(b"?", pickle.dumps({}), pickle.dumps(({"key":"locked"}, [])),

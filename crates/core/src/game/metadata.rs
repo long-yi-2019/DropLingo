@@ -111,7 +111,6 @@ impl Details {
         self.loose |= !location.contains('!');
         if in_tl {
             self.localized = true;
-            self.chinese |= location.split(['/', '!', '\\']).any(is_chinese);
             return;
         }
         for line in script.lines() {
@@ -125,7 +124,6 @@ impl Details {
                 .map(|v| v.split_whitespace().next())
             {
                 self.localized |= lang != "None";
-                self.chinese |= is_chinese(lang);
             }
             if line.starts_with("font ") || line.starts_with("font\t") {
                 self.custom_fonts = true;
@@ -183,27 +181,4 @@ fn check_face(root: &Path, name: &str, budget: &mut u64) -> Option<bool> {
         return None;
     }
     fonts::needs_fallback(&bytes)
-}
-
-fn is_chinese(s: &str) -> bool {
-    matches!(
-        s.trim_end_matches(':').to_ascii_lowercase().as_str(),
-        "chinese"
-            | "schinese"
-            | "tchinese"
-            | "simplified_chinese"
-            | "traditional_chinese"
-            | "chinese_simplified"
-            | "chinese_traditional"
-            | "zh"
-            | "zh_cn"
-            | "zh_tw"
-            | "zh_hans"
-            | "zh_hant"
-            | "zh-cn"
-            | "zh-tw"
-            | "cn"
-            | "简体中文"
-            | "繁體中文"
-    )
 }

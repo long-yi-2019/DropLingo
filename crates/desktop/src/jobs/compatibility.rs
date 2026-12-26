@@ -7,6 +7,7 @@ pub use estimate::Estimate;
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
+    pub native_chinese: droplingo_core::NativeChinese,
     pub occurrences: usize,
     pub supplemental: usize,
     pub supplemental_occurrences: usize,
@@ -190,12 +191,12 @@ pub(super) fn report(
     } else {
         ""
     };
-    let info = if d.chinese {
-        "发现中文翻译资源，请先检查游戏的语言菜单。"
-    } else if d.localized {
-        "发现其他语言资源，安装后请切回原始语言。"
-    } else {
-        "未发现其他语言表。"
+    let info = match scan.native_chinese.status {
+        "likely" => "检测到较完整的中文翻译，建议先在游戏设置中切换中文。",
+        "partial" => "检测到部分中文翻译，可能仍有未翻译的剧情或界面。",
+        "unknown" => "发现中文资源，完整性未知，请先检查游戏的语言菜单。",
+        _ if d.localized => "未发现中文翻译。发现其他语言资源，安装后请切回原始语言。",
+        _ => "未发现中文翻译。",
     };
     add(
         if d.chinese { "warning" } else { "ok" },
@@ -245,6 +246,7 @@ pub(super) fn report(
         })
         .unwrap_or("warning");
     Ok(Report {
+        native_chinese: scan.native_chinese.clone(),
         occurrences: scan.occurrences,
         supplemental: scan.supplemental,
         supplemental_occurrences: scan.supplemental_occurrences,

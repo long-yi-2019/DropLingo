@@ -676,3 +676,56 @@ fn native_chinese_font_and_button_alone_are_not_translations() {
         assert_eq!(scan["nativeChinese"]["status"], expected, "{lang}: {extra}");
     }
 }
+
+#[test]
+fn native_chinese_ignores_non_dialogue_and_requires_evidence_for_unlabelled_story() {
+    let s = native_fixture(
+        "chinese",
+        r#"translate chinese start_a:
+    voice "早晨.ogg"
+translate chinese start_b:
+    play sound "晚上.ogg"
+"#,
+    );
+    let scan = ok(s.cli("scan").output().unwrap());
+    assert_eq!(scan["nativeChinese"]["status"], "unknown");
+    assert_eq!(scan["nativeChinese"]["storyMatched"], 0);
+
+    let s = native_fixture(
+        "chinese",
+        r#"translate chinese start_a:
+    "早晨。"
+translate chinese start_b:
+    a "晚上。"
+"#,
+    );
+    fs::write(
+        s.game().join("more.rpy"),
+        "label more:\n    \"Another line.\"\n",
+    )
+    .unwrap();
+    let scan = ok(s.cli("scan").output().unwrap());
+    assert_eq!(scan["nativeChinese"]["status"], "partial");
+}
+
+#[test]
+fn native_chinese_duplicate_keys_do_not_mask_subsequent_dialogue() {
+    let s = native_fixture(
+        "chinese",
+        r#"translate chinese strings:
+    old "Start"
+    new "开始"
+    old "Start"
+    new "开始游戏"
+translate chinese start_a:
+    "早晨。"
+translate chinese start_b:
+    a "晚上。"
+"#,
+    );
+    let scan = ok(s.cli("scan").output().unwrap());
+    let n = &scan["nativeChinese"];
+    assert_eq!(n["status"], "partial");
+    assert_eq!(n["limited"], true);
+    assert_eq!(n["storyTranslated"], 2);
+}

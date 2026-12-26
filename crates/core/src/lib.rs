@@ -52,6 +52,7 @@ mod translate;
 pub use translate::{translate, translate_with_progress, CANCELLED};
 mod game;
 mod patch;
+pub use extract::native::NativeChinese;
 pub use game::{Game, Scan, ScanProgress, SCAN_CANCELLED};
 pub use patch::{
     chinese_font, parse_patch, portable_patch, portable_with_lookups, LookupPlan, ParsedPatch,

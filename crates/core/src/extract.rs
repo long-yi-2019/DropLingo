@@ -1,6 +1,7 @@
 //! Static extraction only. Never run expressions or load the Ren'Py runtime.
 pub mod flow;
 mod lexer;
+pub(crate) mod native;
 mod scene;
 mod tables;
 mod visibility;
@@ -48,6 +49,7 @@ fn statement_body<'a, 's>(tokens: &'a [Token<'s>]) -> &'a [Token<'s>] {
 pub(crate) struct Collector<'a> {
     pub entries: Vec<Entry>,
     pub tables: tables::Tables,
+    pub native: native::Survey,
     pub supplements: Vec<usize>,
     pub uncertain: usize,
     pub data: flow::Program,
@@ -61,6 +63,7 @@ impl<'a> Collector<'a> {
         Self {
             entries: Vec::new(),
             tables: tables::Tables::default(),
+            native: native::Survey::default(),
             supplements: Vec::new(),
             uncertain: 0,
             data: flow::Program::default(),
@@ -97,6 +100,7 @@ impl<'a> Collector<'a> {
         let mut blocks: Vec<(usize, Scope)> = Vec::new();
         let mut flow = scene::Flow::default();
         let mut table = tables::Block::default();
+        let mut native = self.native.file(path);
         let mut unit = flow::Unit::new(path);
         let mut observer = flow::state::Observer::default();
         lexer::statements(script, self.cancelled, checked, |indent, tokens| {
@@ -104,6 +108,7 @@ impl<'a> Collector<'a> {
             // Files in tl/ and .rpym modules can also register keys.
             if checked {
                 table.statement(indent, tokens, path, &mut self.tables, out.remaining)?;
+                self.native.statement(&mut native, indent, tokens);
             }
             if in_tl {
                 return Ok(());
@@ -113,8 +118,10 @@ impl<'a> Collector<'a> {
             }
             let parent = blocks.last().map_or(Scope::Script, |&(_, s)| s);
             let before = *out.uncertain;
+            let entry_start = out.entries.len();
             let child = out.statement(parent, tokens)?;
             if checked && parent != Scope::Skip && tokens[0].code != "translate" {
+                self.native.original(tokens, out.entries, entry_start);
                 let start = self.data.site_count();
                 unit.statement(
                     &mut self.data,
@@ -307,59 +314,14 @@ impl Output<'_> {
 
     fn say(&mut self, t: &[Token<'_>], in_menu: bool) -> ParseResult {
         let first = t[0];
-        if first.literal().is_some() {
-            if in_menu && t.last().unwrap().code == ":" {
-                return self.add(first, Kind::Choice, None);
-            }
-            if say_end(&t[1..]) {
-                return self.add(first, Kind::Narration, None);
-            }
-        } else if !first.word()
-            || matches!(
-                first.code,
-                "call"
-                    | "jump"
-                    | "play"
-                    | "queue"
-                    | "stop"
-                    | "voice"
-                    | "return"
-                    | "pause"
-                    | "if"
-                    | "elif"
-                    | "while"
-                    | "hide"
-                    | "with"
-                    | "label"
-                    | "window"
-                    | "camera"
-                    | "old"
-                    | "new"
-                    | "init"
-                    | "set"
-                    | "audio"
-                    | "music"
-                    | "sound"
-            )
-        {
-            return Ok(());
+        if in_menu && first.literal().is_some() && t.last().unwrap().code == ":" {
+            return self.add(first, Kind::Choice, None);
         }
-
-        // A named say statement may include image attributes and @ temporary ones.
-        let Some(i) = t[1..]
-            .iter()
-            .position(|x| x.literal().is_some())
-            .map(|i| i + 1)
-        else {
+        let Some(i) = say_index(t) else {
             return Ok(());
         };
-        if !t[1..i].iter().all(|x| {
-            x.word()
-                || x.code.starts_with(|c: char| c.is_ascii_digit())
-                || matches!(x.code, "-" | "@")
-        }) || !say_end(&t[i + 1..])
-        {
-            return Ok(());
+        if i == 0 {
+            return self.add(first, Kind::Narration, None);
         }
         if let Some(name) = first.literal() {
             let name = if first.raw() {
@@ -376,6 +338,55 @@ impl Output<'_> {
             self.add(t[i], Kind::Dialogue, Some(first.code))
         }
     }
+}
+
+// The main script and native translation blocks must agree on what is speech.
+fn say_index(t: &[Token<'_>]) -> Option<usize> {
+    let first = *t.first()?;
+    if first.literal().is_some() {
+        if say_end(&t[1..]) {
+            return Some(0);
+        }
+    } else if !first.word()
+        || matches!(
+            first.code,
+            "call"
+                | "jump"
+                | "play"
+                | "queue"
+                | "stop"
+                | "voice"
+                | "return"
+                | "pause"
+                | "if"
+                | "elif"
+                | "while"
+                | "hide"
+                | "with"
+                | "label"
+                | "window"
+                | "camera"
+                | "old"
+                | "new"
+                | "init"
+                | "set"
+                | "audio"
+                | "music"
+                | "sound"
+        )
+    {
+        return None;
+    }
+
+    // A named say statement may include image attributes and @ temporary ones.
+    let i = t[1..].iter().position(|x| x.literal().is_some())? + 1;
+    if !t[1..i].iter().all(|x| {
+        x.word() || x.code.starts_with(|c: char| c.is_ascii_digit()) || matches!(x.code, "-" | "@")
+    }) || !say_end(&t[i + 1..])
+    {
+        return None;
+    }
+    Some(i)
 }
 
 fn say_end(t: &[Token<'_>]) -> bool {

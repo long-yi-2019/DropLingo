@@ -22,6 +22,7 @@ struct Versions {
 
 #[derive(Default)]
 struct Inventory {
+    localized_font: bool,
     scripts: BTreeMap<(String, bool), Versions>,
     packed_size: usize,
     path_bytes: usize,
@@ -167,7 +168,9 @@ impl Inventory {
                     let Some((_, ext)) = rel.rsplit_once('.') else {
                         continue;
                     };
-                    if ext.eq_ignore_ascii_case("rpa") {
+                    if crate::extract::native::localized_font(&rel) {
+                        self.localized_font = true;
+                    } else if ext.eq_ignore_ascii_case("rpa") {
                         archives.push(rel);
                         if archives.len() > 256 {
                             return Err("游戏归档超过 256 个，已停止扫描。".into());
@@ -207,6 +210,7 @@ impl Inventory {
             return Err("未找到游戏脚本。请确认有散装 .rpy、.rpyc 或标准 .rpa 内的 .rpyc。".into());
         }
         result.warnings = self.warnings;
+        result.native_chinese.has_font = self.localized_font;
         result.warnings.sort();
         Ok(scripts)
     }
@@ -246,6 +250,7 @@ pub(super) fn discover(
                 return Err(format!("{rel}!{name} 与汉化补丁同名，已停止扫描。"));
             }
             // Ren'Py only loads compiled scripts from archives.
+            inventory.localized_font |= crate::extract::native::localized_font(name);
             if crate::archive::script(name) {
                 names.push(name.to_owned());
             }

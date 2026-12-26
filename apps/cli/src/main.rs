@@ -80,6 +80,7 @@ fn run(args: &[String]) -> Result<Value, String> {
                 "count": entries.len(),
                 "occurrences": scan.occurrences,
                 "originalUnique":scan.original_unique,
+                "nativeChinese":scan.native_chinese,
                 "supplemental":scan.supplemental,
                 "supplementalOccurrences":scan.supplemental_occurrences,
                 "uncertain":scan.uncertain,

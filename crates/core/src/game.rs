@@ -19,6 +19,7 @@ pub struct Game {
 
 #[derive(Default)]
 pub struct Scan {
+    pub native_chinese: crate::NativeChinese,
     pub details: metadata::Details,
     pub entries: Vec<Entry>,
     pub scenes: Vec<crate::Scene>,
@@ -201,6 +202,12 @@ impl Game {
         }
         failures.finish()?;
         result.details.inspect_fonts(&self.dir, cancelled)?;
+        result.native_chinese = std::mem::take(&mut output.native).finish(
+            &output.entries,
+            result.native_chinese.has_font,
+            cancelled,
+        )?;
+        result.details.chinese = result.native_chinese.status != "none";
         let tables = std::mem::take(&mut output.tables);
         let supplements = std::mem::take(&mut output.supplements);
         let data = std::mem::take(&mut output.data);
