@@ -41,6 +41,8 @@
 
 <a id="快速开始" name="快速开始"></a>
 
+> **V1.0.1 本地验收中**　新增界面显示文本分析、旧补丁覆盖检查和本机补全。[旧补丁如何更新](docs/guide.md#补全旧补丁中的界面文字) · [进度和限制](ROADMAP.md)。公开下载仍为 V1.0.0。
+
 ## 🚀 快速开始
 
 **[下载 DropLingo 1.0.0 · Windows x64](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip)**　[校验值](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/SHA256SUMS.txt) · [全部附件](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [从源码构建](docs/development.md#从源码开发)
