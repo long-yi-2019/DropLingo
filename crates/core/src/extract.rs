@@ -19,6 +19,30 @@ enum Scope {
 
 type ParseResult<T = ()> = Result<T, &'static str>;
 
+/// A decompiler may emit `init -501 screen ...` instead of `screen ...`.
+/// Peel the optional priority once so extraction, tables and flow all see
+/// the same declaration. Keep block-only `init N:` and `init offset` intact.
+fn statement_body<'a, 's>(tokens: &'a [Token<'s>]) -> &'a [Token<'s>] {
+    if tokens.first().is_none_or(|t| t.code != "init") {
+        return tokens;
+    }
+    let mut body = &tokens[1..];
+    let sign = usize::from(body.first().is_some_and(|t| matches!(t.code, "-" | "+")));
+    if body
+        .get(sign)
+        .is_some_and(|t| t.code.bytes().all(|c| c.is_ascii_digit()))
+    {
+        body = &body[sign + 1..];
+    }
+    match body.first().map(|t| t.code) {
+        Some(
+            "screen" | "style" | "transform" | "image" | "layeredimage" | "python" | "define"
+            | "default" | "translate",
+        ) => body,
+        _ => tokens,
+    }
+}
+
 /// One budget for all scripts. Every occurrence stores its own location and
 /// speaker, which can be far longer than a short line of dialogue.
 pub(crate) struct Collector<'a> {
@@ -76,6 +100,7 @@ impl<'a> Collector<'a> {
         let mut unit = flow::Unit::new(path);
         let mut observer = flow::state::Observer::default();
         lexer::statements(script, self.cancelled, checked, |indent, tokens| {
+            let tokens = statement_body(tokens);
             // Files in tl/ and .rpym modules can also register keys.
             if checked {
                 table.statement(indent, tokens, path, &mut self.tables, out.remaining)?;
@@ -248,7 +273,6 @@ impl Output<'_> {
             "python" | "image" | "transform" | "style" | "layeredimage" | "show" | "scene" => {
                 MarkedOnly
             }
-            "init" if t.iter().any(|x| x.code == "python") => MarkedOnly,
             "text" | "textbutton" => {
                 label = t.get(1).and_then(|v| v.literal()).is_some()
                     && t.get(2).is_none_or(|x| x.word() || x.code == ":");

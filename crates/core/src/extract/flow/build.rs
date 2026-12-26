@@ -148,15 +148,6 @@ impl Unit {
     }
 
     fn header(&mut self, p: &mut Program, t: &[Token<'_>], indent: usize) -> bool {
-        let start = if code(t, 0) == "init" {
-            let Some(i) = t.iter().take(5).position(|x| x.code == "screen") else {
-                return false;
-            };
-            i
-        } else {
-            0
-        };
-        let t = &t[start..];
         let name = code(t, 1);
         if !identifier(name) {
             return false;
@@ -522,10 +513,7 @@ impl Unit {
         if self.leave(p, indent, t) {
             return;
         }
-        if matches!(head, "init" | "python")
-            && t.windows(2)
-                .any(|w| w[0].code == "python" && w[1].code == "in")
-        {
+        if head == "python" && code(t, 1) == "in" {
             self.skip_below = Some(indent);
             return;
         }

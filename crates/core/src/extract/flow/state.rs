@@ -188,12 +188,8 @@ impl Observer {
             self.screen = None
         }
         let head = t[0].code;
-        if matches!(head, "screen" | "init") {
-            if let Some(i) = t.iter().take(5).position(|t| t.code == "screen") {
-                if identifier(code(t, i + 1)) {
-                    self.screen = Some((indent, format!("screen {}", t[i + 1].code)))
-                }
-            }
+        if head == "screen" && identifier(code(t, 1)) {
+            self.screen = Some((indent, format!("screen {}", t[1].code)))
         }
         if a.disabled {
             return;
