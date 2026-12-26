@@ -565,3 +565,114 @@ fn glossary_does_not_change_plain_numbers() {
     .unwrap();
     ok(s.translate());
 }
+
+fn native_fixture(lang: &str, extra: &str) -> Sample {
+    let s = Sample::new("hello", "zh.json");
+    fs::write(
+        s.game().join("script.rpy"),
+        r#"screen options():
+    textbutton _("Start") action Start()
+    textbutton "中文" action Language("zh_CN")
+label start:
+    "Morning." id start_a
+    a "Evening." id start_b
+"#,
+    )
+    .unwrap();
+    let dir = s.game().join("tl").join(lang);
+    fs::create_dir_all(dir.join("fonts")).unwrap();
+    fs::write(dir.join("fonts/regular.otf"), b"font presence only").unwrap();
+    if !extra.is_empty() {
+        fs::write(dir.join("story.rpy"), extra).unwrap();
+    }
+    s
+}
+
+#[test]
+fn native_chinese_anchors_dialogue_and_interface_without_changing_patch_input() {
+    let s = native_fixture(
+        "zh_CN",
+        r#"translate zh_CN start_a:
+    "早晨。"
+translate zh_CN start_b:
+    a "晚上。"
+translate zh_CN strings:
+    old "Start"
+    new "开始"
+    old "Not in this game"
+    new "其他"
+"#,
+    );
+    let report = ok(s.cli("scan").output().unwrap());
+    let n = &report["nativeChinese"];
+    assert_eq!(n["status"], "likely");
+    assert_eq!(n["language"], "zh_CN");
+    assert_eq!(n["storyTotal"], 2);
+    assert_eq!(n["storyMatched"], 2);
+    assert_eq!(n["storyTranslated"], 2);
+    assert_eq!(n["stringsMatched"], 1);
+    assert_eq!(n["stringsTranslated"], 1);
+    assert_eq!(n["hasFont"], true);
+    assert_eq!(n["hasSwitch"], true);
+    assert_eq!(report["count"], 4);
+    assert_eq!(report["installed"], false);
+}
+
+#[test]
+fn native_chinese_does_not_add_different_locales_or_count_empty_unchanged_and_unrelated_lines() {
+    let s = native_fixture(
+        "schinese",
+        r#"translate schinese start_a:
+    "早晨。"
+translate schinese start_b:
+    a "Evening."
+translate schinese strings:
+    old "Start"
+    new ""
+translate tchinese start_b:
+    a "晚上。"
+translate schinese obsolete:
+    "不属于当前版本。"
+"#,
+    );
+    let scan = ok(s.cli("scan").output().unwrap());
+    let n = &scan["nativeChinese"];
+    assert_eq!(n["status"], "partial");
+    assert_eq!(n["storyMatched"], 2);
+    assert_eq!(n["storyTranslated"], 1);
+    assert_eq!(n["empty"], 1);
+    assert_eq!(n["unchanged"], 1);
+}
+
+#[test]
+fn native_chinese_font_and_button_alone_are_not_translations() {
+    for (lang, extra, expected) in [
+        ("zh_CN", "", "none"),
+        ("zh_CN", "# empty template", "unknown"),
+        ("chinese", "translate chinese start_a:\n    pass", "unknown"),
+        (
+            "japanese",
+            "translate japanese start_a:\n    \"朝です。\"",
+            "none",
+        ),
+        (
+            "chinese",
+            "translate chinese strings:\n    old \"Start\"\n    new \"开始\"",
+            "partial",
+        ),
+        (
+            "chinese",
+            "translate chinese start_a:\n    \"\"\ntranslate chinese start_b:\n    \"Evening.\"",
+            "unknown",
+        ),
+        (
+            "schinese",
+            "translate schinese not_here:\n    \"你好\"",
+            "unknown",
+        ),
+    ] {
+        let s = native_fixture(lang, extra);
+        let scan = ok(s.cli("scan").output().unwrap());
+        assert_eq!(scan["nativeChinese"]["status"], expected, "{lang}: {extra}");
+    }
+}
