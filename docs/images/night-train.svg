@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="384" viewBox="0 0 1200 384" role="img" aria-labelledby="title description">
+  <title id="title">DropLingo · Ren’Py 游戏汉化工具</title>
+  <desc id="description">夜班列车驶过暮色中的海湾。英语、日语翻译成简体中文。</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#272a72"/><stop offset=".32" stop-color="#686aca"/>
+      <stop offset=".52" stop-color="#c989c4"/><stop offset=".7" stop-color="#ffb5a1"/>
+      <stop offset="1" stop-color="#ffdb9e"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#091332"/><stop offset=".3" stop-color="#111b49" stop-opacity=".97"/>
+      <stop offset=".55" stop-color="#16245a" stop-opacity=".62"/><stop offset=".8" stop-color="#142060" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="sunset">
+      <stop stop-color="#fff8cb"/><stop offset=".35" stop-color="#ffc090" stop-opacity=".92"/>
+      <stop offset=".7" stop-color="#fe9291" stop-opacity=".46"/><stop offset="1" stop-color="#ec8bbb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logo" x2="1" y2="1"><stop stop-color="#6ea4ff"/><stop offset="1" stop-color="#364fff"/></linearGradient>
+    <linearGradient id="glass" x2=".25" y2="1"><stop stop-color="#6e6089"/><stop offset="1" stop-color="#252353"/></linearGradient>
+    <linearGradient id="side" x2="1" y2="0"><stop stop-color="#c7838b"/><stop offset=".6" stop-color="#875b81"/><stop offset="1" stop-color="#494079"/></linearGradient>
+    <linearGradient id="lit" x2=".2" y2="1"><stop stop-color="#ffe1a2"/><stop offset="1" stop-color="#ff9a6e"/></linearGradient>
+    <pattern id="stars" width="281" height="127" patternUnits="userSpaceOnUse">
+      <path d="M12 71h2m24 23h1m36-80h2m154 65h1m-71 23h1m22-80h2m68 22h1m-141 8h1m17-13h1m-33 66h1m133 15h1" stroke="#e6ebff" stroke-width="1.6" opacity=".72"/>
+    </pattern>
+    <pattern id="town" width="139" height="90" patternUnits="userSpaceOnUse">
+      <path fill="#302b63" d="M0 90V51h11V28h5v-7h5v7h14v26h7V41h8V23h14v17h8v22h5V51h13V34h7v-8h6v8h10v15h7V15h16v43h3v32Z"/>
+      <path stroke="#ffd394" stroke-width="2.5" d="M15 33h3m4 0h4m-11 9h3m11 0h3m-10 8h4m17 4h4m7-25h3m0 8h3m5 11h4m25-8h4m1 8h3m4-8h3m15-19h3m2 0h3m-8 12h3m2 7h3M4 59h3m9 6h8m29-6h3m6 8h5m14-9h4m19 5h3m15-9h4"/>
+    </pattern>
+    <path id="spark" d="M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11" fill="#fff7d8"/>
+    <path id="windows" d="M0 0h21v27H0zm25 0h21v27H25zM59 0h9v27h-9zm13 0h9v27h-9z" fill="url(#lit)"/>
+    <clipPath id="frame"><rect width="1200" height="384" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1200v384H0z"/>
+    <path fill="url(#stars)" d="M0 0h1200v181H0z"/>
+    <circle cx="935" cy="174" r="269" fill="url(#sunset)"/>
+    <circle cx="935" cy="174" r="69" fill="#fff2c5"/>
+    <g fill="#ffe4c2" opacity=".58">
+      <path d="m745 152 84-8 68 3 26 5zm212 26 129-9 147 5-227 6zm-95 3 69-6 31 2zm-44 19 110-8 176 4zm-154-67 59-8 58 4z"/>
+      <path d="m985 114 70-5 33-7 89 3 37-1-24 5zm-389 74 51-6 82 4zm273-47 56-4 42 2z"/>
+    </g>
+    <path fill="#a0649e" d="m400 238 98-32 29 6 37-16 40-31 35 16 35-4 64 29 37-9 73 35 55-29 24 6 80-17 67-35 28 13 98-25v187H400Z"/>
+    <path fill="#705595" d="m320 249 80-63 89 19 46-2 58 22 36-17 58 9 48 22 31-7 60 15 34 18 64-33 61-4 66-29 42-7 47-14 60-21v192H320Z"/>
+    <path fill="#48417f" d="m270 222 123-19 99 14 58 22 50 2 33 12 78-9 67 25 70-7 58 5 86-25 66-2 53-29 89-10v130H270Z"/>
+    <path fill="url(#town)" d="M0 270h1200v90H0z"/>
+    <path fill="#151c46" d="m0 283 276 3 164 51 123-19 103 14 63-11 173 29 298-60v115H0z"/>
+    <path fill="url(#shade)" d="M0 0h1200v384H0z"/>
+    <g stroke="#20214e" fill="none" stroke-width="2">
+      <path d="M562-21Q760 159 1090 87L1220 34M478-10Q812 164 1090 82l124-61M661-20Q792 75 1089 69l134-60"/>
+      <path d="M1089 0v266m10-266v266m-43-201h144m-108 4 40-30m-40 26-23-21" stroke-width="4"/>
+      <path d="M1074 83V68m14 5h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13m-13 13h13"/>
+      <path d="M1085 161 834 212M1085 158l-298 49m270-40 17-16 34-5"/>
+    </g>
+    <g fill="#282358"><path d="M751 104q9 0 14 5 3-8 13-10-8 5-12 15-5-7-15-10m36-19q6 1 10 4 3-5 9-7-6 4-8 11-4-6-11-8m-73 39q5 1 9 5 3-6 8-7-5 4-7 10-4-5-10-8"/></g>
+    <!-- Railway viaduct and overhead line -->
+    <path fill="#0c1231" d="m388 384 812-117v117z"/>
+    <path d="m388 384 812-117m-815 122 815-109" fill="none" stroke="#7676b4" stroke-width="3"/>
+    <path d="m642 386 558-83m-384 85 384-57" stroke="#262552" stroke-width="9"/>
+    <g stroke="#19193e" stroke-width="4" fill="none">
+      <path d="m886 203 24-17-29-15 28-10m-13 43 26-18-32-16 19-9m-40 8h37"/>
+      <path d="m1113 199 19-13-21-11 14-7m-5 32 20-14-20-11 13-6m-25 4h22" stroke-width="3"/>
+    </g>
+    <!-- A local train at dusk -->
+    <path fill="#141838" d="m713 261 501-38v46l-433 62-67-4z"/>
+    <path fill="#4f466d" d="m680 192 14-12 111-6 402 19v32l-511 11z"/>
+    <path fill="#242451" d="m812 180 12-11 40 2 11 10zm124 5 9-10 47 2 7 11zm101 4 8-6 34 1 6 7zm119 5 5-5 34 2 3 5z"/>
+    <path fill="url(#side)" d="m793 182 416 13v66l-410 55z"/>
+    <path fill="#ff967a" d="m787 183 420 11v4l-414-6z"/>
+    <path d="m805 193 404 5v44l-402 33Z" fill="#302352"/>
+    <path fill="#7e325d" d="m808 274 402-32v9l-402 43z"/>
+    <path d="m802 274 406-32m-406 44 406-37" stroke="#ff9675" stroke-width="3"/>
+    <g fill="#282453"><path d="m913 187 10 1v115l-10 1zm103 3h7v99l-7 1zm83 2h6v86l-6 1zm72 2h5v74l-5 1z"/></g>
+    <g>
+      <use xlink:href="#windows" transform="matrix(1.08 -.008 0 1.83 818 204)"/>
+      <use xlink:href="#windows" transform="matrix(.96 -.008 0 1.54 930 204)"/>
+      <use xlink:href="#windows" transform="matrix(.77 -.008 0 1.32 1030 204)"/>
+      <use xlink:href="#windows" transform="matrix(.663 -.008 0 1.15 1111 204)"/>
+      <use xlink:href="#windows" transform="matrix(.60 -.008 0 1 1180 204)"/>
+      <path stroke="#472c59" stroke-width="2" d="m873 197v108m37-108v104m-16-99v101m84-106v95m32-95v90m-14-87v90m72-90v79m27-79v76m-13-76v79m62-79v72m23-72v68m-11-68v71"/>
+      <path fill="#413058" d="m818 246 4-2 5-1a7 9 0 1 1 10-2l6 6v7h-25zm29 7v-8l10-7a6 8 0 1 1 9 0l5 6v9zm85-8v-5l6-6a6 8 0 1 1 8 0l5 5v6zm104-5v-5l5-4a4 6 0 1 1 6 0l4 3v6z"/>
+    </g>
+    <rect x="671" y="180" width="137" height="144" rx="18" fill="#efbec0"/>
+    <rect x="673" y="185" width="132" height="97" rx="14" fill="#191939"/>
+    <rect x="681" y="208" width="116" height="57" rx="4" fill="url(#glass)"/>
+    <path fill="#c690bb" opacity=".36" d="M681 231v-22h42l-42 34zm0 17 47-39h4l-51 43zm66 16 50-49v16l-35 33z"/>
+    <path fill="#151632" d="M679 253h13l3-5h10l4-7 13 7 20-2 5-6 22 9 7-6 20 8v17H679z"/>
+    <path d="M702 192h22m30 0h22" stroke="#ecabb8" stroke-width="2"/>
+    <rect x="718" y="188" width="44" height="123" rx="5" stroke="#df9fa6" stroke-width="3" fill="#262346"/>
+    <rect x="725" y="210" width="30" height="50" rx="3" fill="url(#glass)"/>
+    <path d="M728 196h3m3 0h5m3 0h3m3 0h5m-26 5h9m2 0h5m2 0h7" stroke="#ffc888" stroke-width="2"/>
+    <path d="M671 277h137v16H671z" fill="#d75266"/>
+    <path d="M671 278h137m-90-5v36m44-36v36" stroke="#ffae89" stroke-width="2"/>
+    <path d="M669 306h141v14H669zM685 320h107l-7 15h-92z" fill="#26234e"/>
+    <path d="M696 313h19m50 0h19m-75 12h60" stroke="#615073" stroke-width="3"/>
+    <rect x="727" y="311" width="26" height="20" fill="#131635" rx="4"/>
+    <path d="M683 270h23m68 0h23" stroke="#fff5bc" stroke-width="6"/>
+    <circle cx="694" cy="270" r="34" fill="url(#sunset)" opacity=".54"/>
+    <circle cx="786" cy="270" r="34" fill="url(#sunset)" opacity=".54"/>
+    <path fill="#fff1ae" opacity=".15" d="M705 267 432 325l262-52zm91 0-191 56 177-50z"/>
+    <path d="M511 368 1200 268" fill="none" stroke="#ffab87" stroke-width="2"/>
+    <g>
+      <use xlink:href="#spark" x="581" y="95"/><use xlink:href="#spark" x="1030" y="49"/>
+      <use xlink:href="#spark" transform="translate(425 56) scale(.55)"/><use xlink:href="#spark" transform="translate(522 241) scale(.45)"/>
+      <use xlink:href="#spark" transform="translate(839 129) scale(.47)"/><use xlink:href="#spark" transform="translate(133 55) scale(.57)"/>
+    </g>
+    <g transform="translate(64 91) scale(.6875)">
+      <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#logo)" stroke="#afbfff" stroke-width="2"/>
+      <path d="M22 41h56M50 25v16M67 42c-3 21-20 36-41 43M36 54c6 12 17 21 25 24M64 101l20-50 20 50M71 85h26" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g font-family="'Segoe UI',Arial,'Microsoft YaHei',sans-serif" fill="#fff">
+      <text x="174" y="160" font-size="84" font-weight="700" letter-spacing="-3">DropLingo</text>
+      <text x="65" y="240" font-size="38" font-weight="600" letter-spacing="1">Ren’Py 游戏汉化工具</text>
+      <text x="67" y="296" fill="#bdcfff" font-size="26" letter-spacing="2">英语 / 日语　→　简体中文</text>
+    </g>
+  </g>
+</svg>
