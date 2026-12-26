@@ -89,17 +89,17 @@ node scripts/test-desktop.mjs --distributions --modes
 python -X utf8 scripts/test-release-gate.py
 python -X utf8 scripts/test-third-party.py
 python -X utf8 scripts/package.py
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --lookups
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --integrity
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --sharing
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --refusals
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --calibration
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --repair
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --lookups
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --integrity
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --sharing
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --refusals
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --calibration
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --repair
 ```
 
-打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-rc.1-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。候选包只在本地验收。
+打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。正式标签和 Release 需另行确认。
 
-从仓库根目录构建候选包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
+从仓库根目录构建正式包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
 
 ```powershell
 $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($PWD.Path)=/droplingo" + [char]31 + "--remap-path-prefix=$env:CARGO_HOME=/cargo"
@@ -108,6 +108,22 @@ $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($PWD.Path)=/droplingo" + [
 最后六条命令需先把 ZIP 解压到同名目录。`--integrity` 验证自动回放、确认后补译一条和重新检查。`--repair` 验证服务熔断倒计时、自动修复与手动补译。`--calibration` 验证查看估算、取消试译、预算内校准、正式续传和无重复安装。`--refusals` 通过本机模拟服务验证默认表保护、付费前取消、拒译、离线修正和补丁重建。`--sharing` 使用本地 Rust 编译的标记程序验证启动按钮，使用离线词典验证导出导入。
 
 `--prepare-only` 要求输出目录尚不存在，已有样例可直接复用。完整引擎测试每次生成独立副本。测试与打包需要正常的 Windows 用户会话，受限环境可能禁止嵌套 AppContainer。凭据测试只读写临时测试项。打包脚本验证桌面版、CLI、随包解析器和八组样例，在临时目录解压复测，成功后在 `dist` 生成 ZIP 和同名的 `.sha256` 文件。给 `node scripts/test-desktop.mjs` 传入解压后的桌面 EXE 路径即可复测发行包。
+
+### 复核并归档正式版
+
+在 D 盘使用干净的源码目录和固定提交。版本号、随包手册和锁文件须在构建前确定。以下命令假定上面的 Windows 包已经构建并解压到同名目录。第三方源码首次下载见[分发说明](third-party.md)。如有改动，重新构建全部相关附件。
+
+```powershell
+. ./scripts/dev-env.ps1
+$commit = git rev-parse HEAD
+python -B -X utf8 scripts/test-webview.py dist/DropLingo-1.0.0-windows-x64/DropLingo.exe
+python -B -X utf8 scripts/test-release-source.py
+python -B -X utf8 scripts/release_source.py --commit $commit --output dist
+python -B -X utf8 scripts/test-third-party-sources.py
+python -B -X utf8 scripts/third_party.py --sources
+```
+
+[项目源码归档](../scripts/release_source.py)逐项核对 Git 文件树、授权、版本及锁文件。它仅从指定提交取文件，未跟踪内容和未提交的修改不进包。另生成的第三方源码位于 `dist/third-party/`。对照三份 ZIP 的同名 `.sha256` 文件，保留构建提交和测试结果。把便携包单独复制到断网 Windows 测试环境，验证系统运行时、中文路径、普通账户、离线译文安装和撤回。自动检查不能代替人工复核私有资料和分发范围。
 
 ### 长篇离线压测
 

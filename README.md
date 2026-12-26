@@ -12,7 +12,7 @@
   <a href="#翻译模式">三种模式</a> ·
   <a href="#查漏译">查漏译</a> ·
   <a href="docs/guide.md">玩家手册</a> ·
-  <a href="CHANGELOG.md">v1.0.0-rc.1</a>
+  <a href="CHANGELOG.md">v1.0.0</a>
 </p>
 
 | 《夜班列车》 · 原版 | 安装简中补丁后 |
@@ -34,9 +34,11 @@
 
 ## 快速开始
 
-**Windows x64**　当前为本地候选版，尚未发布下载附件。可[从源码构建](docs/development.md#从源码开发)。取得 `DropLingo-1.0.0-rc.1-windows-x64.zip` 后，完整解压到新目录，运行 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。
+**Windows x64 · V1.0.0 正在验收**　目前仅提供[源码构建](docs/development.md#从源码开发)。正式发布后，玩家请从 [GitHub Releases](https://github.com/long-yi-2019/DropLingo/releases) 选择 `DropLingo-1.0.0-windows-x64.zip`。另外两份源码压缩包供开发者使用。
 
-[查看候选包验收结果与校验值](docs/verification/v1.0.0-rc.1/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+核对下载文件的 SHA-256 后，完整解压到新目录，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
+
+[RC1 历史验收结果](docs/verification/v1.0.0-rc.1/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
 
 **从旧版升级**　V0.9.1 更新了提示词，旧模板的任务无法直接续传。请先在旧版完成长任务，再按[升级说明](docs/guide.md#续传与升级)备份工作区。
 
