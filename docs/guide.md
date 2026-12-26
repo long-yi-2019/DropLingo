@@ -1,6 +1,6 @@
 # DropLingo
 
-**Windows x64 · 1.0.0-rc.1 本地候选版**　完整解压到新目录，保留所有子目录，双击 `DropLingo.exe`。需要 WebView2。建议在游戏副本上先检查原有中文，再试译。升级前请看文末的“续传与升级”。本地候选包尚未正式发布。自有代码采用 GPL 第 3 版（仅此版本）。许可文件为 `LICENSE` 和 `PATCH-EXCEPTION.txt`，第三方说明见 `THIRD_PARTY_NOTICES.txt`。
+**Windows x64 · 1.0.0**　完整解压到新目录，保留所有子目录，双击 `DropLingo.exe`。需要 WebView2。建议在游戏副本上先检查原有中文，再试译。升级前请看文末的“续传与升级”。自有代码采用 GPL 第 3 版（仅此版本）。许可文件为 `LICENSE` 和 `PATCH-EXCEPTION.txt`，第三方说明见 `THIRD_PARTY_NOTICES.txt`。
 
 Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离线安装**。想自己汉化时，拖入英文或日文游戏，用自己的 OpenAI 兼容接口生成简中补丁。软件会在付费前提示游戏已有的中文翻译，还能分辨动态消息、计数和玩家命名值，列出可能漏译的文字，支持在本机修复部分物品名称和说明。桌面版支持控制符保护、自动补译、服务异常恢复、试译校准、动态估算、翻译前完整性检查、字体设置、补丁分享、恢复和离线补译。三档翻译继续支持增量更新、暂停和续传。CLI 支持单次翻译和离线词典。
 
@@ -212,7 +212,7 @@ Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离
 
 可先将解压目录下的 `tests\releases\hello\archive` 和 `tests\releases\japanese\mixed` 分别拖入桌面窗口。应各有 10 条待译文本，分别显示 1 和 2 个归档。混合样例应提示两个同名文件已被覆盖。每种语言还附有散装 `compiled` 样例和 `tests\games` 下的源码样例。样例仅含测试数据，游玩需要引擎。
 
-在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 1.0.0-rc.1`。
+在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 1.0.0`。
 
 ```powershell
 .\cli\droplingo.exe --version

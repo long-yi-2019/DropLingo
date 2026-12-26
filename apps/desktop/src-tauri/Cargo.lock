@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-app"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "droplingo-desktop",
  "serde",
@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-core"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "flate2",
  "icu_normalizer",
@@ -654,7 +654,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-desktop"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "droplingo-core",
  "droplingo-model",
@@ -668,7 +668,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-model"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "aho-corasick",
  "droplingo-core",
