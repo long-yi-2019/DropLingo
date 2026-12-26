@@ -136,6 +136,38 @@ fn precheck_default_table_module_keeps_story_and_excludes_all_shared_keys() {
 }
 
 #[test]
+fn precheck_reindexes_branch_heads_without_borrowing_a_sibling_choice() {
+    let f = Fixture::new();
+    f.write(
+        "start.rpy",
+        br#"label start:
+    "Protected"
+    menu:
+        "East":
+            "Garden"
+        "Protected":
+            "Woods"
+            "Climb"
+        "West":
+            "Beach"
+"#,
+    );
+    f.write(
+        "tl/None/common.rpym",
+        b"translate None strings:\n    old 'Protected'\n    new 'Existing'\n",
+    );
+    let scan = f.game().scan().unwrap();
+    let heads = scan
+        .scenes
+        .iter()
+        .map(|s| scan.entries[s.branch - 1].source.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(heads, ["East", "East", "Woods", "Woods", "West", "West"]);
+    assert_eq!(scan.scenes[2].previous, None);
+    assert_eq!(scan.scenes[3].previous, Some(2));
+}
+
+#[test]
 fn precheck_keeps_distinct_languages_and_exactly_decodes_default_keys() {
     let f = Fixture::new();
     f.write(

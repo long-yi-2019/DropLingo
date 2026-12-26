@@ -149,11 +149,19 @@ pub(super) fn preserve(
     let mut parents: Vec<_> = scan.scenes.iter().map(|s| s.previous).collect();
     let mut path = Vec::new();
     let mut scenes = Vec::with_capacity(next);
+    let mut replacement_heads = HashMap::new();
     for (i, mut scene) in scan.scenes.drain(..).enumerate() {
         if i % 1024 == 0 {
             check_cancelled(cancelled)?;
         }
         let Some(id) = keep[i] else { continue };
+        // A nonzero branch is the one-based index of the first entry in
+        // the arm. Stamps use it to identify the menu choice. If that entry
+        // was protected, use the first remaining entry of this arm only.
+        if let Some(head) = scene.branch.checked_sub(1) {
+            scene.branch =
+                1 + keep[head].unwrap_or_else(|| *replacement_heads.entry(head).or_insert(id));
+        }
         let mut p = scene.previous;
         while let Some(j) = p {
             if keep[j].is_some() {
