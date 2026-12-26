@@ -11,7 +11,9 @@ def files(sdk: Path) -> list[str]:
     for directory in ("renpy", "lib/python3.12", WIN):
         for path in (sdk / directory).rglob("*"):
             if path.is_file() and "__pycache__" not in path.parts:
-                if directory == WIN and path.suffix not in (".dll", ".txt") and path.name != "python.exe":
+                # Keep this subset in sync with the Windows sandbox staging filter.
+                if directory == WIN and (path.name.lower() == "d3dcompiler_47.dll" or
+                                         (path.suffix not in (".dll", ".txt") and path.name != "python.exe")):
                     continue
                 names.append(path.relative_to(sdk).as_posix())
     digest = sha256()

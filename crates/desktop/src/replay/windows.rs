@@ -122,7 +122,8 @@ fn collect(
                 continue;
             }
         } else if rel == WIN
-            && !(name.ends_with(".dll") || name.ends_with(".txt") || name == "python.exe")
+            && (name.eq_ignore_ascii_case("d3dcompiler_47.dll")
+                || !(name.ends_with(".dll") || name.ends_with(".txt") || name == "python.exe"))
         {
             continue;
         }
