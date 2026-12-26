@@ -295,7 +295,7 @@ export function ExpertWorkspace({ api, game, settings, task, preflight, onSettin
       </div>
 
       {operation && (
-        <div className="fixed inset-0 z-10 grid place-items-center bg-[#112547]/25">
+        <div className="fixed inset-0 z-10 grid place-items-center bg-overlay">
           <div className="grid max-h-dvh w-[min(560px,90vw)] gap-4 overflow-y-auto rounded-2xl bg-card p-5 shadow-dialog" role="status">
             {running ? <ProgressPanel game={game} progress={progress} expert pace={pace} policy={settings.policy} calibration={trial} /> :
               <p className="flex items-center justify-center gap-2 py-5"><LoaderCircle className="size-5 animate-spin text-primary" />

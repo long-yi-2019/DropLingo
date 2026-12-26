@@ -1,21 +1,31 @@
 @import "tailwindcss" source("./");
 
-@theme {
+/* Dark defaults exist before React mounts. theme.css overrides them in day mode. */
+@theme static {
   --font-sans: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --color-background: #f5f7fb;
-  --color-foreground: #18243a;
-  --color-card: #ffffff;
-  --color-muted: #eef2f8;
-  --color-muted-foreground: #5e6d84;
-  --color-primary: #365fe5;
-  --color-primary-foreground: #fff;
-  --color-accent: #edf3ff;
-  --color-accent-foreground: #3057c9;
-  --color-destructive: #bd3447;
-  --color-border: #dce3ef;
-  --color-ring: #83a3ff;
-  --shadow-card: 0 1px 2px #25396005, 0 3px 9px #25396004;
-  --shadow-dialog: 0 16px 44px #18294322;
+  --color-background: #1b1b1e;
+  --color-foreground: #f7f5f2;
+  --color-card: #232326;
+  --color-muted: #303034;
+  --color-muted-foreground: #bfbdbe;
+  --color-sidebar: #141417;
+  --color-sidebar-active: #2b2a2d;
+  --color-primary: #ffbb70;
+  --color-primary-hover: #ffcb8f;
+  --color-primary-active: #f2a35a;
+  --color-primary-foreground: #2b1b0e;
+  --color-accent: #3c3026;
+  --color-accent-foreground: #ffcf9b;
+  --color-highlight: #ffb967;
+  --color-track: #49494c;
+  --color-destructive: #ff9797;
+  --color-destructive-hover: #ffb0ad;
+  --color-destructive-foreground: #481010;
+  --color-border: #404044;
+  --color-ring: #efab5d;
+  --color-overlay: #08080aa6;
+  --shadow-card: none;
+  --shadow-dialog: 0 12px 36px #0007, 0 0 0 1px #ffffff16;
 }
 
 @layer base {
@@ -34,7 +44,7 @@
   button, h1, h2 { user-select: none; }
   svg { flex-shrink: 0; }
   svg.lucide { stroke-width: 1.8; }
-  ::selection { background-color: #c8d9ff; }
+  ::selection { background-color: var(--color-primary); color: var(--color-primary-foreground); }
 }
 
 @layer components {
@@ -47,8 +57,8 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    border: 1.5px dashed #abc0f0;
-    background: linear-gradient(120deg, #f9fbff 0%, #f3f7ff 50%, #f8faff 100%);
+    border: 1.5px dashed var(--color-border);
+    background: var(--color-card);
     transition: border-color .15s, background-color .15s;
   }
 
@@ -57,14 +67,14 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: radial-gradient(#b9cdf9 1px, transparent 1px);
+    background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
     background-size: 15px 15px;
     mask-image: linear-gradient(100deg, #0005, transparent 36%, transparent 64%, #0005);
   }
 
   .drop-area[data-dragging="true"] {
     border-color: var(--color-primary);
-    background: #e8f0ff;
+    background: var(--color-accent);
   }
   .drop-area img { transition: transform .18s ease-out; }
   .drop-area[data-dragging="true"] img { transform: translateY(-4px); }
@@ -91,7 +101,7 @@
   .mode-page > main { overflow-y: auto; padding-inline: 2px; }
   .mode-page header, .mode-page footer { flex-shrink: 0; }
   .field {
-    @apply min-w-0 rounded-lg border bg-white px-2 py-1.5 text-sm shadow-xs;
+    @apply min-w-0 rounded-lg border bg-card px-2 py-1.5 text-sm shadow-xs;
     @apply focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none;
     @apply disabled:bg-muted;
   }

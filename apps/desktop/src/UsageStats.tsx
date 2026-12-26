@@ -90,7 +90,7 @@ function StageBreakdown({ usage }: { usage: Usage }) {
   }
   return <>
     {phases.length > 0 && (
-      <div className="my-1 grid gap-1.5 rounded-md border bg-white/70 px-2.5 py-2">
+      <div className="my-1 grid gap-1.5 rounded-md border bg-card/70 px-2.5 py-2">
         {hasText && <p className="font-medium text-foreground">正文 + 校对累计命中率 {ratio(combined)}</p>}
         {phases.map(({ key, stats: s }) => (
           <div key={key} role="group" aria-label={labels[key] + '累计用量'}
@@ -163,7 +163,7 @@ export function UsageStats({ usage, reused, total }: { usage?: Usage; reused?: n
     ...(usage && usage.cost > 0 ? [{ title: unpriced || unknown || pending ? '部分预估费用' : '预估费用', value: money(usage.cost) }] : []),
   ]
   return (
-    <div className="mt-3 w-full rounded-lg bg-[#f5f7fb] px-3 py-2.5 text-left text-xs text-muted-foreground tabular-nums">
+    <div className="mt-3 w-full rounded-lg bg-muted px-3 py-2.5 text-left text-xs text-muted-foreground tabular-nums">
       <dl className="grid gap-x-2" style={{gridTemplateColumns: 'repeat(' + metrics.length + ',minmax(0,1fr))'}}>
         {metrics.map(({ title, value }) => <div key={title}>
           <dt>{title}</dt>

@@ -1,0 +1,88 @@
+/* Shared by the main document and Radix's body portals. */
+:root:not([data-theme="day"]) {
+  color-scheme: dark;
+
+  /* Existing notices use Tailwind's semantic status scales. */
+  --color-amber-50: #382b1b;
+  --color-amber-400: #e2ad62;
+  --color-amber-500: #db8a26;
+  --color-amber-600: #f3af50;
+  --color-amber-700: #f7ba68;
+  --color-amber-800: #f7c37c;
+  --color-amber-900: #ffcf8a;
+  --color-amber-950: #ffdcaa;
+  --color-emerald-50: #16362e;
+  --color-emerald-100: #346354;
+  --color-emerald-600: #5ad7ac;
+  --color-emerald-700: #7ddcb6;
+  --color-emerald-800: #99e5ca;
+  --color-red-50: #3e2327;
+  --color-slate-300: #53545c;
+  --color-slate-400: #adaeb8;
+}
+
+:root[data-theme="day"] {
+  color-scheme: light;
+  --color-background: #fffefd;
+  --color-foreground: #242323;
+  --color-card: #fff;
+  --color-muted: #f3f2ef;
+  --color-muted-foreground: #64615e;
+  --color-sidebar: #f6f5f2;
+  --color-sidebar-active: #f8ebdd;
+  --color-primary: #aa4706;
+  --color-primary-hover: #903908;
+  --color-primary-active: #80320a;
+  --color-primary-foreground: #fff;
+  --color-accent: #fff2e4;
+  --color-accent-foreground: #924209;
+  --color-highlight: #c7600b;
+  --color-track: #e6e4e0;
+  --color-destructive: #b5293b;
+  --color-destructive-hover: #962235;
+  --color-destructive-foreground: #fff;
+  --color-border: #e1dfda;
+  --color-ring: #b85a11;
+  --color-overlay: #211c164d;
+  --shadow-card: 0 1px 2px #372c1c06;
+  --shadow-dialog: 0 12px 32px #30221120, 0 0 0 1px #3022110d;
+}
+
+.theme-picker { position: relative; flex: none; }
+.theme-trigger {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--color-primary);
+  border-radius: 6px;
+}
+.theme-trigger:hover, .theme-trigger[aria-expanded="true"] { background: var(--color-accent); }
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 15;
+  padding: 4px;
+  width: 152px;
+  color: var(--color-foreground);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  box-shadow: var(--shadow-dialog);
+}
+.theme-menu button {
+  display: grid;
+  grid-template-columns: 16px 1fr 15px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 400;
+  border-radius: 5px;
+  text-align: left;
+}
+.theme-menu button:hover, .theme-menu button:focus-visible { background: var(--color-muted); }
+.theme-menu button:focus-visible { outline-offset: -2px; }
+.theme-menu button[aria-checked="true"] { color: var(--color-accent-foreground); background: var(--color-accent); }

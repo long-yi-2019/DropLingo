@@ -18,7 +18,7 @@ export function Dialog({ title, description, children, onDismiss, locked, sheet,
   return (
     <DialogPrimitive.Root open onOpenChange={open => { if (!open && !locked) onDismiss() }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-20 bg-[#112547]/25" />
+        <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-20 bg-overlay" />
         <DialogPrimitive.Content
           className={cn(
             'fixed z-30 overflow-y-auto bg-card p-7 shadow-dialog outline-none',

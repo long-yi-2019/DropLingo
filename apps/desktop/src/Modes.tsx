@@ -101,13 +101,13 @@ export function ModePicker({ mode, tasks, onChange }: {
           <button key={value} aria-label={label} aria-pressed={selected} onClick={() => onChange(value)}
             aria-description={oldDraft ? '模板已更新，选择此模式查看旧稿处理方式。' : undefined}
             className={cn('mode-choice rounded-xl border bg-card px-4 py-4 text-left shadow-card transition-colors hover:border-ring',
-              selected && 'border-primary bg-[#f1f5ff] ring-1 ring-primary')}>
+              selected && 'border-primary bg-accent ring-1 ring-primary')}>
             <span className="flex items-center gap-2.5">
               <span className={cn('grid size-8 place-items-center rounded-lg bg-accent text-primary',
-                selected && 'bg-primary text-white')}><Icon className="size-[18px]" /></span>
+                selected && 'bg-primary text-primary-foreground')}><Icon className="size-[18px]" /></span>
               <span className="text-base font-semibold">{label}</span>
                 {oldDraft && <span className="text-xs text-amber-800">模板已更新</span>}
-              {selected ? <CircleCheck className="ml-auto size-[18px] fill-primary text-white" /> :
+              {selected ? <CircleCheck className="ml-auto size-[18px] fill-primary text-primary-foreground" /> :
                 <span className="ml-auto size-4 rounded-full border border-slate-300" />}
             </span>
             <span className="mt-2 block truncate text-[13px] text-muted-foreground">
@@ -220,7 +220,7 @@ export function QualityPanel({ options, recommended, cached, change, back, refre
           onClick={() => change({ ...options, terms: recommended })}><Check />采用全部推荐</Button>
       </div>
       <div className="flex min-h-32 grow flex-col overflow-hidden rounded-xl border bg-card shadow-card">
-        <div className="grid grid-cols-[1fr_2fr_1.2fr] gap-2 border-b bg-[#f9fbfe] px-5 py-2 text-[13px] text-muted-foreground">
+        <div className="grid grid-cols-[1fr_2fr_1.2fr] gap-2 border-b bg-muted px-5 py-2 text-[13px] text-muted-foreground">
           <span>原文</span>
           <span className="flex items-center gap-1">
             候选译名 · <Sparkles className="size-3.5" /> 推荐
