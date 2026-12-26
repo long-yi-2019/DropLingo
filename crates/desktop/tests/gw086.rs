@@ -141,6 +141,13 @@ fn check_types(old: &Path, state: &Value) {
     let csv = fs::read_to_string(old.join("动态位置分类.csv")).unwrap();
     let mut seen = BTreeSet::new();
     let (mut skipped, mut risks, mut mixed) = (0, 0, 0);
+    // The original 158 labels included 18 GetTooltip() consumers. Keep
+    // their exact source positions pinned even after they leave findings.
+    let tooltip_lines = [
+        889, 1146, 1379, 1603, 1857, 2156, 2336, 2541, 2741, 2926, 3103, 3299, 3463, 3572, 3684,
+        3797, 3991, 4132,
+    ];
+    let mut tooltips = BTreeSet::new();
     let mut by_category = BTreeMap::new();
     for row in csv.lines().skip(1) {
         // Only the first four columns are fixed, comma-free fields. The
@@ -153,10 +160,20 @@ fn check_types(old: &Path, state: &Value) {
         );
         let class = cols.next().unwrap();
         assert!(seen.insert(key), "duplicate baseline {key:?}");
+        if (4..=21).contains(&id) {
+            assert_eq!(key, ("day_time.rpyc", tooltip_lines[id - 4]));
+            assert_eq!(class, "其他动态值");
+            assert!(tooltips.insert(id));
+            assert!(!indexed.contains_key(&key), "unresolved tooltip #{id}");
+            continue;
+        }
         let f = indexed
             .get(&key)
             .unwrap_or_else(|| panic!("missing #{id} {key:?}"));
         let kind = f["kind"].as_str().unwrap();
+        if class == "玩家可命名值" {
+            assert_eq!(kind, "skip", "player input #{id} must stay protected");
+        }
         *by_category.entry((class, kind)).or_insert(0) += 1;
         if class == "数值与文案混合" {
             mixed += 1;
@@ -178,9 +195,22 @@ fn check_types(old: &Path, state: &Value) {
             assert_eq!(kind, "risk", "missed high-risk site #{id} {key:?}");
         }
     }
-    assert_eq!((seen.len(), mixed), (158, 15));
+    assert_eq!((seen.len(), mixed, tooltips.len()), (158, 15, 18));
+    // The rank enum was added separately after the original manual review.
+    assert_eq!(indexed[&("day_time.rpyc", 5039)]["kind"], "review");
+    assert_eq!(indexed.len(), seen.len() - tooltips.len() + 1);
+    // A dropped site must not masquerade as a resolved lookup. Before
+    // tooltip propagation there were 449 sites, 289 lookups and 75 reviews.
+    assert_eq!(count("sites"), 449);
+    assert_eq!(count("lookup"), 289 + 18);
+    assert_eq!(count("unverified"), 75 - 18);
+    if checked {
+        // One unchanged numeric damage string is still classified as missing.
+        assert_eq!(count("missing"), 1);
+        assert_eq!(count("covered"), count("lookup") - 1 + count("repaired"));
+    }
     println!("checked={checked} old=158 skipped={skipped} risks={risks} reviewed={by_category:?}");
-    assert!(skipped >= 64, "under 40% of the independently reviewed set");
+    assert_eq!((skipped, risks), (67, 17));
 }
 
 fn compare_zip(dist: &Path, new: &Path, version: &str) {
@@ -296,6 +326,8 @@ fn render_and_export(patch_version: &str) {
     assert_eq!(scan.supplemental_occurrences, 593);
     assert_eq!(scan.entries.len(), if restore { 60_872 } else { 60_987 });
     assert_eq!(scan.flow.added, 386);
+    assert_eq!(scan.flow.resolved, 288 + 18);
+    assert_eq!(scan.uncertain, 65 - 18);
     assert_eq!(scan.flow.sites, scan.flow.resolved + scan.uncertain);
     assert!(!scan.flow.truncated);
     let baseline: BTreeMap<String, String> =
