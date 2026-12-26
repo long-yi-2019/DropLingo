@@ -1,10 +1,20 @@
 # DropLingo
 
-Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离线安装**。想自己汉化时，拖入英文或日文游戏，用自己的 OpenAI 兼容接口生成简中补丁。V0.8.7 能检查动态文字是否真的会查找译文，支持在本机修复部分物品名称和说明。桌面版支持控制符保护、自动补译、服务异常恢复、试译校准、动态估算、翻译前完整性检查、字体设置、补丁分享、恢复和离线补译。三档翻译继续支持增量更新、暂停和续传。CLI 支持单次翻译和离线词典。
+Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离线安装**。想自己汉化时，拖入英文或日文游戏，用自己的 OpenAI 兼容接口生成简中补丁。V0.8.8 会分辨动态消息、计数和玩家命名值，列出可能漏译的文字，支持在本机修复部分物品名称和说明。桌面版支持控制符保护、自动补译、服务异常恢复、试译校准、动态估算、翻译前完整性检查、字体设置、补丁分享、恢复和离线补译。三档翻译继续支持增量更新、暂停和续传。CLI 支持单次翻译和离线词典。
 
 **适用范围**　选择游戏启动 EXE、项目目录或 `game` 目录。支持 UTF-8 源码 `.rpy`、散装 RPC2 编译脚本 `.rpyc`、标准 RPA-3.0 归档内的 `.rpyc` 和它们的混合布局。主要验证 Ren’Py 8.6.2，7.8.7 仅做定向测试，其他版本可能需要人工确认。只处理有权使用的标准、未加保护的游戏，建议先在完整副本上试用。
 
-## V0.8.7 · 有译文，为什么还是英文？
+## V0.8.8 · 哪些动态文字值得检查？
+
+打开“兼容性详情 → 翻译状态分析”。已安装补丁时，也可打开“完整性检查 → 开始检查”。展开各组可查看文件、行号、变量类型、来源、判断依据与候选原文。此分析在本机进行，无需配置 API。
+
+- **可能漏译**　优先查看。比如战斗弹窗既可能显示数字，也可能显示英文的未命中提示。格式化消息有时只有特定参数的结果存在译文，请在游戏里复核。
+- **无需翻译**　当前能追踪到的路径只显示数值、格式符或玩家可命名值。折叠这些提示不会删除原文、译文、变量或控制符。
+- **待核实**　来源不明、存在外部写入、包含等级代号或无法拆分的动态模板。计数器前面的单位、标签、输入框提示语等依然需要翻译。部分已知代号也会加入本组。
+
+三档模式与 CLI 共用分类，扫描和回放不会把风险候选自动发给模型，也不会给未知变量强行加翻译标记。运行时脚本、插件和未覆盖的分支仍可能改变结果。
+
+## 有译文，为什么还是英文？
 
 物品名称和说明可能已有译文，但游戏只翻译外层模板，随后把两个英文变量直接填进去。
 
@@ -185,7 +195,7 @@ Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离
 
 可先将解压目录下的 `tests\releases\hello\archive` 和 `tests\releases\japanese\mixed` 分别拖入桌面窗口。应各有 10 条待译文本，分别显示 1 和 2 个归档。混合样例应提示两个同名文件已被覆盖。每种语言还附有散装 `compiled` 样例和 `tests\games` 下的源码样例。样例仅含测试数据，游玩需要引擎。
 
-在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 0.8.7`。
+在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 0.8.8`。
 
 ```powershell
 .\cli\droplingo.exe --version
@@ -245,6 +255,7 @@ try {
 | 做到哪了，下一项是什么 | [路线图与功能清单](ROADMAP.md) |
 | 如何扫描、翻译、检查和撤回 | [系统设计、界面交互图和任务流程图](docs/architecture.md) |
 | 如何比较提示词、复测游戏 | [翻译质量评测](docs/quality.md) |
+| 如何复测类型分析、误过滤和动态提示 | [V0.8.8 回归](docs/verification/v0.8.8/README.md) |
 | 如何复测变量查找、路径分析和离线修复 | [V0.8.7 回归](docs/verification/v0.8.7/README.md) |
 | 如何验证任务、通知、背包和增量补译 | [V0.8.6 回归](docs/verification/v0.8.6/README.md) |
 | 如何检查界面、字幕、字体和可见漏译 | [V0.8.5 回归](docs/verification/v0.8.5/README.md) |
@@ -316,12 +327,12 @@ npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fu
 node scripts/test-desktop.mjs
 node scripts/test-desktop.mjs --distributions --modes
 python scripts/package.py
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --lookups
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --integrity
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --sharing
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --refusals
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --calibration
-node scripts/test-desktop.mjs dist/DropLingo-0.8.7-windows-x64/DropLingo.exe --repair
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --lookups
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --integrity
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --sharing
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --refusals
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --calibration
+node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --repair
 ```
 
 最后四条命令需先把 ZIP 解压到同名目录。`--integrity` 验证自动回放、确认后补译一条和重新检查。`--repair` 验证服务熔断倒计时、自动修复与手动补译。`--calibration` 验证查看估算、取消试译、预算内校准、正式续传和无重复安装。`--refusals` 通过本机模拟服务验证默认表保护、付费前取消、拒译、离线修正和补丁重建。`--sharing` 使用本地 Rust 编译的标记程序验证启动按钮，使用离线词典验证导出导入。
