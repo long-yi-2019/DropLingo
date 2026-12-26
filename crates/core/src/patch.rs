@@ -1,3 +1,4 @@
+// GPL-3.0-only. Additional permission for patch output: see PATCH-EXCEPTION.txt at the repository root.
 //! Publish only complete, validated language tables. Keep source scripts untouched.
 use crate::{
     fonts::{self, FontSettings, PORTABLE_FONT},
@@ -11,6 +12,14 @@ use std::{
     io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
 };
+
+// The source-only notice cannot become part of the script. Legacy patches
+// are recognized by their exact template bytes as well as their checksum.
+fn patch_template(source: &'static str) -> &'static str {
+    source
+        .strip_prefix("# GPL-3.0-only. Additional permission for patch output: see PATCH-EXCEPTION.txt at the repository root.\n")
+        .expect("missing patch template license notice")
+}
 
 pub(crate) const NAME: &str = "zz_droplingo.rpy";
 pub(crate) const COMPILED: &str = "zz_droplingo.rpyc";
@@ -285,10 +294,13 @@ fn styled_header(
             // are normalized before quoting. No game expression is embedded.
             let data = serde_json::to_string(&(selected, &settings.fallback, interface))
                 .map_err(|e| e.to_string())?;
-            script.push_str(&include_str!("replace_fonts.rpy.in").replace("__DL_FONTS__", &data));
+            script.push_str(
+                &patch_template(include_str!("replace_fonts.rpy.in"))
+                    .replace("__DL_FONTS__", &data),
+            );
             script.push('\n');
         }
-        script.push_str(include_str!("common_ui.rpy.in"));
+        script.push_str(patch_template(include_str!("common_ui.rpy.in")));
         script.push('\n');
     }
     Ok(script)

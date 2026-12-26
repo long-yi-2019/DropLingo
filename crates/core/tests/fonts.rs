@@ -47,6 +47,28 @@ fn a_matching_hash_alone_must_not_authorize_overwriting_an_arbitrary_script() {
 }
 
 #[test]
+fn patch_output_permission_is_documented_without_changing_rc1_templates() {
+    for (file, expected) in [
+        (
+            include_str!("../src/common_ui.rpy.in"),
+            "5b2fae03bc216cb00624198be4e49d5944d8ed5fcc7721637a27139666659d41",
+        ),
+        (
+            include_str!("../src/replace_fonts.rpy.in"),
+            "53ba9f330b3d8bc5ea78c352dbe7b593cc813175945b0faac8bf30d5850459f8",
+        ),
+    ] {
+        let (notice, body) = file.split_once('\n').unwrap();
+        assert!(notice.contains("PATCH-EXCEPTION.txt"));
+        assert_eq!(format!("{:x}", Sha256::digest(body.as_bytes())), expected);
+    }
+    let rows = [("Hello".to_string(), "你好".to_string())].into();
+    let script = portable_patch(&rows, &FontSettings::uniform("bundled")).unwrap();
+    assert!(!script.contains("PATCH-EXCEPTION.txt"));
+    assert_eq!(parse_patch(&script).unwrap().translations, rows);
+}
+
+#[test]
 fn chinese_fallback_ships_with_its_license() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
     assert!(dir.join("NotoSansSC-Regular.otf").is_file());

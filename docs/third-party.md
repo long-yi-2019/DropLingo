@@ -2,7 +2,7 @@
 
 [开发指南](development.md) · [生成器](../scripts/third_party.py) · [校验用例](../scripts/test-third-party.py)
 
-便携包中的 `THIRD_PARTY_NOTICES.txt` 列出组件、版本、来源和本地许可文件。机器可读清单在 `licenses/index.json`。同一份文本只保存一次，文件名为内容的 SHA-256。DropLingo 自有源码的许可证仍待项目负责人决定。
+便携包中的 `THIRD_PARTY_NOTICES.txt` 列出组件、版本、来源和本地许可文件。机器可读清单在 `licenses/index.json`。同一份文本只保存一次，文件名为内容的 SHA-256。DropLingo 自有代码采用 [GPL-3.0-only](../LICENSE)，附[汉化补丁输出例外](../PATCH-EXCEPTION.txt)。自有许可文件放在软件包根目录，第三方材料按各自条款使用。
 
 ## 清单覆盖范围
 
@@ -10,6 +10,13 @@
 - 前端从锁文件选取生产依赖，并额外纳入生成样式的 Tailwind CSS。逐一核对本地安装的包名、版本及许可。同版 Tauri 对话框插件的 npm 包只含 SPDX 元数据，附上配套 Rust 包的许可原文。
 - Rust 标准库使用本机工具链的 `share/doc/rust/COPYRIGHT-library.html` 转为纯文本，附同目录的许可文本。SQLite 版本与版权说明来自 `libsqlite3-sys` 随附的 `sqlite3.h`。
 - [Ren’Py](https://www.renpy.org/doc/html/license.html) 的隔离回放组件包含 LGPL 等多种许可，保留 `replay/sdk/LICENSE.txt`。[CPython 嵌入版](https://www.python.org/ftp/python/3.13.17/) 和 [unrpyc](https://github.com/CensoredUsername/unrpyc/releases/tag/v2.0.4) 的许可在 `worker/`。[Noto Sans SC 的 OFL](../assets/fonts/README.md) 在 `assets/fonts/OFL.txt`。
+
+## 仓库中的测试摘录
+
+[离线游戏测试](../scripts/test-real-games.py)引用两款作品的小段原文、菜单项及测试译文，用于识别线路和核验翻译。这些材料不适用 DropLingo 的自有代码许可，也不打进软件包。
+
+- [Ace in Another World](https://anigrams.itch.io/ace-in-another-world)，Anigrams Productions。作品采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[上游代码](https://github.com/cera-white/ace-in-another-world/tree/4b7e589e5795c4aa55a7967c47dbb3317f4cb245)采用 MIT。测试选取部分文本并添加中文对照。
+- [The Question](https://github.com/renpy/renpy/tree/master/the_question) 来自 Ren’Py SDK。日语本地化片段用于菜单、语义和回归测试，中文对照为测试材料。作品与其本地化的权利归各自权利人。
 
 ## 特殊来源
 

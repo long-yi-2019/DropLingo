@@ -33,6 +33,9 @@ class ReleaseNotices(unittest.TestCase):
             self.assertNotIn(name, rows)
         self.assertTrue(catalog["review"])
         summary = self.output["THIRD_PARTY_NOTICES.txt"].decode("utf-8")
+        for term in ("GPL-3.0-only", "LICENSE", "PATCH-EXCEPTION.txt"):
+            self.assertIn(term, "\n".join(catalog["review"]))
+            self.assertIn(term, summary[:1000])
         self.assertIn("LGPL", summary)
         self.assertIn("https://www.renpy.org/doc/html/license.html", summary)
         self.assertNotIn(str(ROOT), summary)

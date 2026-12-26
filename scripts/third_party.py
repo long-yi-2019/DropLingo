@@ -24,7 +24,7 @@ RUNTIME = {
     "replay/sdk/LICENSE.txt": SDK / "LICENSE.txt",
 }
 REVIEW = [
-    "本清单记录第三方材料。DropLingo 自有源码的发布许可由项目负责人另行决定。",
+    "本清单记录第三方材料。DropLingo 自有源码采用 GPL-3.0-only，许可全文见 LICENSE，第 7 条汉化补丁输出例外见 PATCH-EXCEPTION.txt。",
     "公开发布前请核对拟分发的运行组件、Microsoft 运行库与工具链的再分发条件。",
     "请核对 LGPL、MPL 等组件的源代码获取方式和拟采用的分发方式。"
     "清单按依赖图收录，包含构建工具，无法仅凭此表判断最终链接范围。",

@@ -1,3 +1,4 @@
+// GPL-3.0-only. Additional permission for patch output: see PATCH-EXCEPTION.txt at the repository root.
 //! Generate a standalone Ren'Py script locally. Never copy an installed .rpy.
 use super::{archive, digest, Metadata};
 use droplingo_core::{

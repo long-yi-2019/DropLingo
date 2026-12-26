@@ -16,6 +16,7 @@ from third_party import notices, verify_notices
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ROOT / "target/release/droplingo.exe"
 DESKTOP = ROOT / "apps/desktop/src-tauri"
+PROJECT_LICENSES = ("LICENSE", "PATCH-EXCEPTION.txt")
 SAMPLES = (
     "tests/games/hello/game/script.rpy",
     "tests/games/japanese/game/script.rpy",
@@ -58,6 +59,7 @@ def sources():
     sdk = ROOT / ".tools/renpy-8.6.2-sdk"
     files = {name: DESKTOP / "target/release" / name for name in ("DropLingo.exe", "WebView2Loader.dll")}
     files["cli/droplingo.exe"] = EXE
+    files.update({name: ROOT / name for name in PROJECT_LICENSES})
     files.update({"assets/fonts/" + n: ROOT / "assets/fonts" / n for n in ("NotoSansSC-Regular.otf", "OFL.txt")})
     files.update({"replay/sdk/" + n: sdk / n for n in replay_files(sdk)})
     files.update({"worker/" + n: RUNTIME / n for n in FILES})
@@ -81,6 +83,10 @@ def verify_inventory(bundle, allowed):
     payload = {n for n in names if n != "THIRD_PARTY_NOTICES.txt" and not n.startswith("licenses/")}
     if payload != allowed:
         raise ValueError(f"Unexpected release inventory: {sorted(payload ^ allowed)[:5]}")
+    for name in PROJECT_LICENSES:
+        expected = (ROOT / name).read_bytes()
+        if not expected.strip() or name not in names or bundle.read(name) != expected:
+            raise ValueError(f"Missing or altered DropLingo license file: {name}")
     verify_notices(bundle)
 
 

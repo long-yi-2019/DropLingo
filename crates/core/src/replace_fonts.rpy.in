@@ -1,3 +1,4 @@
+# GPL-3.0-only. Additional permission for patch output: see PATCH-EXCEPTION.txt at the repository root.
 init 990 python hide:
     _selected, _custom, _interface = __DL_FONTS__
     _pairs = {}

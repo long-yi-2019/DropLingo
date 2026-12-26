@@ -1,0 +1,63 @@
+DropLingo licensing notice and localization patch output exception
+
+Copyright (C) 2026 DropLingo contributors
+
+DropLingo is free software. You may redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, version 3 only (GPL-3.0-only). See LICENSE.
+
+DropLingo is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, including the implied warranties of MERCHANTABILITY and
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+details. If you did not receive a copy, see https://www.gnu.org/licenses/.
+
+Additional permission under section 7 of the GNU GPL version 3
+
+To the extent that they hold the relevant rights, the copyright holders
+of DropLingo grant you permission to use, copy, modify and distribute the
+DropLingo material included by the program in a game localization patch,
+as part of that patch or a game incorporating it, on terms of your choice.
+This includes modified patches and source and compiled forms, whether
+distributed separately from the game or together with it.
+
+This permission covers the DropLingo portions of generated scripts,
+including style, font and text lookup code, built-in interface translations,
+and the installation and removal instructions generated for the patch.
+It applies to patches installed locally or exported, including standalone
+ZIP patches and patches reconstructed from .dlpatch files. You need not
+license a patch or game under the GPL, provide its source code or attach
+this notice solely because it contains those portions.
+
+This permission does not cover DropLingo itself, modified versions of the
+tool, or other program code copied into a patch independently. Merely using
+DropLingo imposes no license on data that is not itself a covered work.
+
+No rights in game content, user or model translations, fonts, third-party
+software or other third-party material are granted by this exception.
+Their respective terms still apply. This permission does not authorize
+distribution of a game or translation for which you lack the necessary
+rights.
+
+As provided in section 7, you may remove this additional permission from
+a copy you convey. If you modify DropLingo, you may extend this permission
+to your changes to the extent you have the right to do so.
+
+
+中文说明（上文为授权条款）
+
+DropLingo 自有代码采用 GNU 通用公共许可证第 3 版，仅限该版本。
+许可证全文见 LICENSE。软件不提供担保。
+
+根据 GPL 第 7 条，权利人允许你在汉化补丁或含该补丁的游戏中使用、
+复制、修改和分发程序自动写入补丁的 DropLingo 自有内容，并自行选择
+这些内容在该用途下的分发条款。例外涵盖本地安装、独立 ZIP 和通过
+.dlpatch 重建的补丁，包括修改版、源码及编译形式。
+
+生成的样式、字体处理、译文查找代码、内置界面译文和安装卸载说明都在
+上述范围内。仅因含有这些内容，游戏或补丁无需采用 GPL、提供源码或
+附带本声明。使用工具本身不会改变独立数据的许可。
+
+工具本身、其修改版和另行复制的程序代码不在例外内。游戏原作、玩家或
+模型译文、字体和第三方组件仍受各自权利及条款约束。发布游戏或汉化
+补丁前仍须取得必要的授权。按 GPL 第 7 条，再分发者可移除这项额外
+许可，也可在拥有相应权利时将其扩展至自己的修改。

@@ -3,6 +3,7 @@ name = "droplingo-app"
 version = "1.0.0-rc.1"
 edition = "2021"
 publish = false
+license = "GPL-3.0-only"
 
 [workspace]
 

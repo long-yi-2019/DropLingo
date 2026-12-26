@@ -127,4 +127,10 @@ Rust 核心与 CLI · Tauri 2 + React + TypeScript 桌面端 · SQLite 本地工
 
 遇到漏译或乱码，欢迎提交 Issue。请附软件和引擎版本、复现步骤及预期文字，最好有一小段自制脚本。请隐去个人路径，不要上传密钥、工作区、存档或完整游戏。
 
-项目许可证尚未选定。[随包字体](assets/fonts/README.md)和[第三方运行组件](docs/third-party.md)各自的许可文件随发行包提供。
+## 许可证
+
+DropLingo 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），附[第 7 条汉化补丁输出例外](PATCH-EXCEPTION.txt)。
+
+- **制作补丁**　可在补丁或使用该补丁的游戏中使用、修改和分发工具自动写入的自有模板及说明。仅因包含这些内容，无需为补丁或游戏采用 GPL 或提供源码。
+- **修改工具**　分发 DropLingo 本身或其受 GPL 覆盖的修改版时，仍须遵守 GPL 第 3 版，包括提供相应源码。补丁输出例外不涵盖翻译工具本身。
+- **第三方内容**　例外不授予发布游戏原作、译文、[字体](assets/fonts/README.md)或[第三方组件](docs/third-party.md)的权利。请分别遵守其授权条件。

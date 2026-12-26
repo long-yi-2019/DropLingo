@@ -1,3 +1,4 @@
+// GPL-3.0-only. Additional permission for patch output: see PATCH-EXCEPTION.txt at the repository root.
 //! Data-only translation packages. A standalone ZIP is export-only.
 mod archive;
 mod portable;

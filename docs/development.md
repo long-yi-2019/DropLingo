@@ -67,7 +67,7 @@ cargo clippy --manifest-path $manifest --locked --all-targets --release --featur
 
 ### 引擎回归与打包
 
-打包脚本将 [玩家手册](guide.md) 作为 ZIP 内的 `README.md`。修改 GitHub 首页不会影响随包说明。
+打包脚本将 [玩家手册](guide.md) 作为 ZIP 内的 `README.md`，在根目录附带 [GPL 第 3 版全文](../LICENSE)和[补丁输出例外](../PATCH-EXCEPTION.txt)。对外提供可执行包时，需同时落实对应源码的提供方式，包括实际构建所用的修改、必要脚本和构建说明。选择在线同址下载方式时，将对应源码与二进制放在同一下载位置并清楚标明，核对版本和第三方组件义务。历史 RC1 标签早于本次许可提交，不能用作较新构建的源码。修改 GitHub 首页不会影响随包说明。
 
 把 Ren’Py 8.6.2 SDK 解压到 D 盘项目的 `.tools/renpy-8.6.2-sdk`。发行包自带经过摘要校验的回放运行时与许可，开发时可设置 `DROPLINGO_RENPY_SDK` 指定同版目录。以下公开样例只使用自制游戏，回放使用独立的临时副本。原生 UI 回归使用 Playwright Core 连接脚本启动的临时 WebView2，仅模拟模型服务，运行时会打开应用和系统文件选择窗口。
 

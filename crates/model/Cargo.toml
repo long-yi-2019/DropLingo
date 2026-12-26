@@ -2,6 +2,7 @@
 name = "droplingo-model"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 droplingo-core = { path = "../core" }
