@@ -36,6 +36,8 @@
 
 **Windows x64**　当前为本地候选版，尚未发布下载附件。可[从源码构建](docs/development.md#从源码开发)。取得 `DropLingo-1.0.0-rc.1-windows-x64.zip` 后，完整解压到新目录，运行 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。
 
+[查看候选包验收结果与校验值](docs/verification/v1.0.0-rc.1/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+
 **从旧版升级**　V0.9.1 更新了提示词，旧模板的任务无法直接续传。请先在旧版完成长任务，再按[升级说明](docs/guide.md#续传与升级)备份工作区。
 
 > **已经有 `.dlpatch`？** 退出游戏，把补丁拖进[主窗口](docs/images/home.png)，选好游戏，核对版本和匹配条数后安装。全程离线，不用配置 API。也可以[导出补丁、恢复备份或卸载](docs/guide.md#离线安装和分享补丁)。

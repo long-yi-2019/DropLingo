@@ -9,6 +9,8 @@
 | 做到哪了，下一项是什么 | [路线图与功能清单](../ROADMAP.md) |
 | 如何扫描、翻译、检查和撤回 | [系统设计、界面交互图和任务流程图](architecture.md) |
 | 如何比较提示词、复测游戏 | [翻译质量评测](quality.md) |
+| 如何复查 Windows 候选包、双游戏及撤回 | [RC1 实测](verification/v1.0.0-rc.1/README.md) |
+| 如何核对整作成本、缓存与双向评审 | [V0.9.1 对照](verification/v0.9.1/README.md) |
 | 如何核对界面配置、已有中文和旧补丁 | [V0.9.0 回归](verification/v0.9.0/README.md) |
 | 如何复测类型分析、误过滤和动态提示 | [V0.8.8 回归](verification/v0.8.8/README.md) |
 | 如何复测变量查找、路径分析和离线修复 | [V0.8.7 回归](verification/v0.8.7/README.md) |
@@ -79,6 +81,7 @@ Remove-Item Env:DROPLINGO_RENPY_SDK
 cargo test --locked -p droplingo-core -- --ignored
 cargo test --locked -p droplingo-desktop windows_vault_round_trip -- --ignored
 python scripts/test-distributions.py --sdk .tools/renpy-8.6.2-sdk --cli target/release/droplingo.exe
+python scripts/test-renpy.py --cli target/release/droplingo.exe
 python scripts/test-context-patch.py --cli target/release/droplingo.exe
 npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fund playwright-core@1
 node scripts/test-desktop.mjs
