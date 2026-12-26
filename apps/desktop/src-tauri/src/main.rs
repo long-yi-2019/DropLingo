@@ -280,6 +280,20 @@ async fn inspect_integrity(
 }
 
 #[tauri::command]
+async fn repair_displays(
+    state: AppState<'_>,
+    mode: Option<String>,
+    ticket: String,
+    edits: std::collections::BTreeMap<String, String>,
+) -> Result<droplingo_desktop::jobs::tasks::integrity::Integrity, String> {
+    background(state, move |app| {
+        app.jobs
+            .repair_displays(&app.settings.workspace()?, mode.as_deref(), &ticket, edits)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn repair_lookups(
     state: AppState<'_>,
     mode: Option<String>,
@@ -657,6 +671,7 @@ fn main() {
             save_refused,
             inspect_integrity,
             repair_lookups,
+            repair_displays,
             repair_visible,
             retry_repair,
             publish_repairs,

@@ -20,6 +20,7 @@ pub(in crate::jobs) struct Ticket {
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Integrity {
+    pub display: display::DisplayCoverage,
     pub translation_state: droplingo_core::extract::flow::state::Status,
     pub total: usize,
     pub missing_keys: usize,
@@ -137,6 +138,7 @@ impl Jobs {
         let s = selected.as_mut().ok_or(NO_GAME)?;
         s.visible = None;
         s.lookup_revision = None;
+        s.display_ticket = None;
         self.cancellable("已取消检查。", |stop| {
             if s.count == 0 {
                 return Err("当前游戏无法完整扫描，请先处理脚本错误。".into());
@@ -146,7 +148,13 @@ impl Jobs {
             if s.revision != Some(patch.revision) {
                 return Err(CHANGED.into());
             }
+            let mut display = display::audit(s, &patch);
+            if display.missing > 0 && display.blocked.is_empty() {
+                display.ticket = NEXT.fetch_add(1, SeqCst).to_string();
+                s.display_ticket = Some((display.ticket.clone(), patch.revision));
+            }
             let mut report = Integrity {
+                display,
                 translation_state: s.compatibility.flow.translation_state(Some(&patch)),
                 total: s.count,
                 missing_keys: s

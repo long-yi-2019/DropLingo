@@ -362,3 +362,145 @@ fn lookup_missing_example_precedes_unresolved_display_values() {
     assert_eq!(state["examples"][0]["source"], "[chosen!t]");
     assert_eq!(state["examples"].as_array().unwrap().len(), 30);
 }
+
+const LEGACY_MENU: &str = r#"screen toolbar():
+    text "Start"
+    text "START"
+    text "GALLERY"
+    text "LARGE"
+    text "Other [item]"
+label start:
+    "Large"
+    "My original line."
+"#;
+
+fn legacy_menu() -> (Project, Workspace, Jobs) {
+    let (p, w, j) = sample_panel(LEGACY_MENU);
+    let g = Game::open(&p.0).unwrap();
+    g.install(
+        &[
+            ("Start".to_string(), "开始冒险".to_string()),
+            ("Large".to_string(), "大块头".to_string()),
+            (
+                "My original line.".to_string(),
+                "人工校订的原句。".to_string(),
+            ),
+        ]
+        .into_iter()
+        .collect(),
+        None,
+    )
+    .unwrap();
+    j.scan(&p.exe()).unwrap();
+    (p, w, j)
+}
+
+#[test]
+fn display_coverage_separates_safe_reuse_dictionary_and_ambiguous_words() {
+    let (_p, w, j) = legacy_menu();
+    let r = serde_json::to_value(j.inspect_with(Some(&w), None, probe).unwrap()).unwrap();
+    let d = &r["display"];
+    assert_eq!(d["missing"], 4, "{r}");
+    assert_eq!(d["reused"], 1);
+    assert_eq!(d["dictionary"], 1);
+    assert_eq!(d["conflicts"], 1);
+    assert_eq!(d["pending"], 1);
+    assert_eq!(d["covered"], 1);
+}
+
+#[test]
+fn display_reuse_requires_a_single_interface_meaning_and_preserves_originals() {
+    let (p, w, j) = sample_panel(
+        r#"screen desk():
+    text "Save"
+    text "SAVE"
+    text "LOAD"
+    text "Load"
+    text "load"
+    text "Keep me"
+label start:
+    "Save"
+"#,
+    );
+    let g = Game::open(&p.0).unwrap();
+    g.install(
+        &[
+            ("Save", "拯救"),
+            ("Load", "读档"),
+            ("load", "载荷"),
+            ("Keep me", "Keep me"),
+        ]
+        .into_iter()
+        .map(|(s, t)| (s.to_owned(), t.to_owned()))
+        .collect(),
+        None,
+    )
+    .unwrap();
+    j.scan(&p.exe()).unwrap();
+    let r = serde_json::to_value(j.inspect_with(Some(&w), None, probe).unwrap()).unwrap();
+    assert_eq!(r["display"]["conflicts"], 2, "{r}");
+    assert_eq!(r["display"]["unchanged"], 1);
+    assert_eq!(r["display"]["reused"], 0);
+}
+
+#[test]
+fn display_repair_is_additive_checked_restorable_and_offline() {
+    let (p, w, j) = legacy_menu();
+    let g = Game::open(&p.0).unwrap();
+    let old = g.read_patch().unwrap().translations;
+    let report = j.inspect_with(Some(&w), None, probe).unwrap();
+    let ticket = report.display.ticket;
+    assert!(!ticket.is_empty());
+    let edits = [("LARGE".to_owned(), "大".to_owned())]
+        .into_iter()
+        .collect();
+    let after = j
+        .repair_displays_with(&w, None, &ticket, edits, probe)
+        .unwrap();
+    let rows = g.read_patch().unwrap().translations;
+    assert!(old.iter().all(|(k, v)| rows.get(k) == Some(v)));
+    assert_eq!(rows["START"], "开始冒险");
+    assert_eq!(rows["GALLERY"], "画廊");
+    assert_eq!(rows["LARGE"], "大");
+    assert_eq!(after.display.missing, 1);
+    assert!(j
+        .repair_displays_with(&w, None, &ticket, Default::default(), probe)
+        .is_err());
+    let history = j.patch_state(&w).unwrap().backups;
+    assert!(history[0].compatible);
+    j.restore_patch(&w, &history[0].id).unwrap();
+    assert_eq!(g.read_patch().unwrap().translations, old);
+}
+
+#[test]
+fn display_repair_rejects_injected_keys_bad_placeholders_and_stale_scans() {
+    let (p, w, j) = legacy_menu();
+    let g = Game::open(&p.0).unwrap();
+    let old = g.read_patch().unwrap().translations;
+    for (k, v) in [
+        ("My original line.", "覆盖"),
+        ("Not a key", "伪造"),
+        ("Other [item]", "道具"),
+    ] {
+        let ticket = j
+            .inspect_with(Some(&w), None, probe)
+            .unwrap()
+            .display
+            .ticket;
+        let changes = [(k.to_owned(), v.to_owned())].into_iter().collect();
+        assert!(j
+            .repair_displays_with(&w, None, &ticket, changes, probe)
+            .is_err());
+        assert_eq!(g.read_patch().unwrap().translations, old);
+    }
+    let ticket = j
+        .inspect_with(Some(&w), None, probe)
+        .unwrap()
+        .display
+        .ticket;
+    fs::write(p.script(), format!("{LEGACY_MENU}    \"New plot\"\n")).unwrap();
+    assert!(j
+        .repair_displays_with(&w, None, &ticket, Default::default(), probe)
+        .is_err());
+    assert_eq!(g.read_patch().unwrap().translations, old);
+}
