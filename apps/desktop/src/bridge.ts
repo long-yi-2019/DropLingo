@@ -243,7 +243,7 @@ export type PackagePreview = {
 }
 export type PackageOptions = { author: string; patchVersion: string; format: 'dlpatch' | 'zip'; terms: Term[] }
 export type Backup = { id: string; count: number; created: number; compatible: boolean }
-export type PatchState = { count: number; backups: Backup[]; canComplete: boolean }
+export type PatchState = { count: number; backups: Backup[]; canComplete: boolean; canExport: boolean; canRestore: boolean }
 export type Game = {
   integrity?: Integrity
   compatibility?: Compatibility

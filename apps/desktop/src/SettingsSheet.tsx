@@ -10,6 +10,7 @@ import { changeEndpoint, describeError } from './workflow'
 
 type Props = {
   api: Bridge
+  openBudget?: boolean
   game?: Game | null
   onClear?: () => void
   settings: Settings
@@ -20,7 +21,7 @@ type Props = {
   onDismiss: () => void
 }
 
-export function SettingsSheet({ api, settings, game, mode, draftSource, onSave, onDismiss, onClear, onForget }: Props) {
+export function SettingsSheet({ api, openBudget, settings, game, mode, draftSource, onSave, onDismiss, onClear, onForget }: Props) {
   const [fields, setFields] = useState(() => prices(settings.policy))
   const policy = toPolicy(fields)
   const [draft, setDraft] = useState<SettingsInput>({
@@ -101,7 +102,7 @@ export function SettingsSheet({ api, settings, game, mode, draftSource, onSave, 
                 {draft.rememberKey ? '密钥将保存在 Windows 凭据管理器中。' : '仅本次使用密钥，退出应用后需重新输入。'}
               </p>
             </div>
-            <BudgetControls api={api} game={game} fields={fields} edit={values => { setFields(values); setFeedback(undefined) }}
+            <BudgetControls api={api} initiallyOpen={openBudget} game={game} fields={fields} edit={values => { setFields(values); setFeedback(undefined) }}
               locked={!!busy} onClear={onClear} resetBusy={active => setBusy(active ? 'reset' : null)} />
             {game && <MemorySettings api={api} game={game} mode={mode} draftSource={draftSource} onForget={onForget}
               resetBusy={active => setBusy(active ? 'reset' : null)} />}

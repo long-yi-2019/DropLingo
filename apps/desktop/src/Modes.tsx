@@ -96,21 +96,25 @@ export function ModePicker({ mode, tasks, onChange }: {
       {choices.map(({ mode: value, label, detail, icon: Icon }) => {
         const selected = mode === value
         const task = tasks.find(t => t.options.mode === value)
+        const oldDraft = task?.sourceMatches && !task.promptMatches && !task.installed
         return (
           <button key={value} aria-label={label} aria-pressed={selected} onClick={() => onChange(value)}
+            aria-description={oldDraft ? '模板已更新，选择此模式查看旧稿处理方式。' : undefined}
             className={cn('mode-choice rounded-xl border bg-card px-4 py-4 text-left shadow-card transition-colors hover:border-ring',
               selected && 'border-primary bg-[#f1f5ff] ring-1 ring-primary')}>
             <span className="flex items-center gap-2.5">
               <span className={cn('grid size-8 place-items-center rounded-lg bg-accent text-primary',
                 selected && 'bg-primary text-white')}><Icon className="size-[18px]" /></span>
               <span className="text-base font-semibold">{label}</span>
+                {oldDraft && <span className="text-xs text-amber-800">模板已更新</span>}
               {selected ? <CircleCheck className="ml-auto size-[18px] fill-primary text-white" /> :
                 <span className="ml-auto size-4 rounded-full border border-slate-300" />}
             </span>
             <span className="mt-2 block truncate text-[13px] text-muted-foreground">
               {task?.refused && task.sourceMatches
                 ? <span className="text-amber-800">{formatIssues(task) ? '待处理' : '模型拒译'} {task.refused.toLocaleString()} 条</span>
-                : task?.compatible && !task.installed ? '已保存 ' + task.done.toLocaleString() + ' / ' + task.total.toLocaleString() + ' 条' : detail}
+                  : oldDraft ? '旧稿 ' + task.done.toLocaleString() + ' / ' + task.total.toLocaleString() + ' 条'
+                  : task?.compatible && !task.installed ? '已保存 ' + task.done.toLocaleString() + ' / ' + task.total.toLocaleString() + ' 条' : detail}
             </span>
           </button>
         )

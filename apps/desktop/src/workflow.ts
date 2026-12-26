@@ -76,6 +76,19 @@ export function changeEndpoint(draft: SettingsInput, baseUrl: string) {
   return { ...draft, baseUrl, apiKey: '' }
 }
 
+// A single unfinished task is a useful default after restart. Never start it
+// automatically or choose between competing drafts on behalf of the player.
+export function initialMode(game: Game) {
+  const paused = game.tasks?.filter(task => task.compatible && !task.installed &&
+    task.stage !== 'complete' && (task.done > 0 || task.stage === 'translating'))
+  return paused?.length === 1 ? paused[0].options.mode : 'fast'
+}
+
+export function errorSettings(message: string) {
+  if (/剩余预算|金额上限|未结算|超出预留|清零累计/.test(message)) return 'budget'
+  if (/401|403/.test(message)) return 'settings'
+}
+
 export function describeError(error: unknown, source: 'scan' | 'general' | 'local' = 'general') {
   const message = error instanceof Error ? error.message : String(error)
   if (/冲突|归属|同名|已手动修改/.test(message) && !message.includes('备份')) {
@@ -89,10 +102,11 @@ export function describeError(error: unknown, source: 'scan' | 'general' | 'loca
     return message
   }
   if (source === 'scan') return message
-  if (/剩余预算|金额上限|未结算|超出预留|清零累计/.test(message)) {
+  const target = errorSettings(message)
+  if (target === 'budget') {
     return message + ' 请在设置的“计价与预算”中核对本游戏用量和上限。'
   }
-  if (/401|403/.test(message)) return message + '。请在设置中检查 API 密钥和模型权限。'
+  if (target === 'settings') return message + '。请在设置中检查 API 密钥和模型权限。'
   if (/429|限流/.test(message) && !message.includes('稍后')) return message + '。请稍后再试。'
   if (/译文|模型返回|格式错误|JSON/.test(message)) return message + ' 请检查模型是否支持按要求返回 JSON。'
   return message

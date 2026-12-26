@@ -10,7 +10,7 @@ import { FontSheet } from './FontSheet'
 import { CompatibilitySheet, type GamePanel } from './GameTools'
 import { ChineseOffer } from './NativeChinese'
 import { usePreflight } from './Preflight'
-import { PatchManager } from './PatchManager'
+import { PatchManager, UninstallDialog } from './PatchManager'
 import { InstallPackage } from './InstallPackage'
 import { RepairDialog } from './Repairs'
 import { ExpertWorkspace } from './ExpertWorkspace'
@@ -19,13 +19,13 @@ import { MemoryChoice, UpdateDialog, useTranslationMemory } from './TranslationM
 import { TaskControls } from './TaskControls'
 import { runClock, type Pace } from './UsageStats'
 import { DropArea, Footer, GameCard, Header, ModelSummary, ProgressPanel, ScanPanel, SuccessPanel } from './Workspace'
-import { actions, analyzeGame, describeError, type View } from './workflow'
+import { actions, analyzeGame, describeError, errorSettings, initialMode, type View } from './workflow'
 
 import { IntegritySheet } from './Integrity'
 const defaults: Settings = { model: '', baseUrl: '', rememberKey: false, configured: false, hasKey: false }
-type Panel = 'settings' | 'help' | 'uninstall' | 'replace' | 'delete' | 'restart' | 'update' | 'repairs'
+type Panel = 'settings' | 'budget' | 'help' | 'uninstall' | 'replace' | 'delete' | 'restart' | 'update' | 'repairs'
   | 'trial' | 'trialResult' | 'forecast' | GamePanel | { install: string } | null
-type Notice = { message: string, error?: boolean, retryPath?: string }
+type Notice = { message: string, error?: boolean, retryPath?: string, settings?: 'settings' | 'budget' }
 
 export default function App({ api }: { api: Bridge }) {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -46,6 +46,7 @@ export default function App({ api }: { api: Bridge }) {
   const importing = useRef(false)
   const game = 'game' in view ? view.game : null
   const retryPath = notice?.retryPath
+  const suggestion = notice?.settings
   const controls = actions(view, settings?.configured ?? false)
   const busy = controls.busy || !!operation
   const tasks = game?.tasks ?? []
@@ -72,26 +73,31 @@ export default function App({ api }: { api: Bridge }) {
     (expert?.options.budget ?? task?.options.budget ?? 0) > initialOptions('expert').budget,
     forecast, remaining, () => setPanel('forecast'))
 
-  function report(error: unknown, path?: string) {
+  function report(error: unknown, path?: string, hint = '') {
     const message = describeError(error, path ? 'scan' : 'general')
     const cancelled = /^已(取消|暂停)/.test(message)
-    setNotice({ message, error: !cancelled, retryPath: cancelled ? undefined : path })
+    const separator = hint && !/[。！？.!?]$/.test(message) ? '。' : ''
+    setNotice({ message: message + separator + hint, error: !cancelled, retryPath: cancelled ? undefined : path,
+      settings: path || cancelled ? undefined : errorSettings(message) })
   }
 
   async function scan(path: string, completed?: string) {
     let listening = true
     preflight.reset()
+    // A rescan can also start from the quality panel after uninstall.
+    // A stale draft would block both the picker and drag-and-drop on failure.
+    setQuality(undefined)
     setTranslateAnyway(false)
     try {
       setNotice(undefined)
       setPanel(null)
-      if (!completed) setMode('fast')
       setCancelling(false)
       setView({ kind: 'scanning', progress: null })
       const scanned = await api.scan(path, progress => {
         if (listening) setView({ kind: 'scanning', progress })
       })
-      // Keep the explicitly selected EXE across rescans. Game.path is the directory.
+      if (!completed) setMode(initialMode(scanned))
+      // Keep the explicitly selected EXE across rescans.
       selectedPath.current = path
       setView({ kind: 'ready', game: scanned })
       if (completed) setNotice({ message: completed })
@@ -160,7 +166,7 @@ export default function App({ api }: { api: Bridge }) {
     return () => { disposed = true; disconnect?.() }
   }, [api])
 
-  async function refresh(target: Game) {
+  async function refresh(target: Game, onError: (error: unknown) => void = report) {
     try {
       const loaded = await api.tasks()
       const usage = loaded[0]?.usage ?? await api.getUsage().catch(() => target.usage)
@@ -173,7 +179,7 @@ export default function App({ api }: { api: Bridge }) {
       setView({ kind: 'ready', game: { ...target, tasksUnavailable: true } })
       setExpert(undefined)
       setQuality(undefined)
-      report(error)
+      onError(error)
     }
   }
 
@@ -255,9 +261,15 @@ export default function App({ api }: { api: Bridge }) {
         tasks: [...tasks.filter(t => t.options.mode !== mode), result] }, result)
     } catch (error) {
       listening = false
-      const updated = await refresh(target)
-      if (updated?.tasks.some(t => t.options.mode === mode && !t.installed && t.compatible)) setQuality(undefined)
-      report(error)
+      const updated = await refresh(target, readError => {
+        const reason = readError instanceof Error ? readError.message : String(readError)
+        report(error, undefined, ` 本地进度读取失败（${reason}）。`)
+      })
+      if (!updated) return
+      const saved = updated.tasks.find(t => t.options.mode === mode && !t.installed && t.compatible)
+      if (saved) setQuality(undefined)
+      const retry = saved && /网络|超时|无法连接|服务异常|限流|429/.test(String(error))
+      report(error, undefined, retry ? ' 服务恢复后点“继续汉化”，沿用已保存的进度。' : '')
     } finally {
       listening = false
     }
@@ -336,8 +348,8 @@ export default function App({ api }: { api: Bridge }) {
     : !settings?.configured ? controls.main : analyze ? next.memorySource ? '确认翻译偏好' : 'AI 分析游戏'
     : resume ? '继续汉化' : controls.main
 
-  const settingsPanel = panel === 'settings' && settings && (
-    <SettingsSheet api={api} settings={settings} game={game} onDismiss={dismiss}
+  const settingsPanel = (panel === 'settings' || panel === 'budget') && settings && (
+    <SettingsSheet openBudget={panel === 'budget'} api={api} settings={settings} game={game} onDismiss={dismiss}
       mode={mode} onForget={memory.reload} draftSource={quality?.options.memorySource}
       onClear={() => {
         if (view.kind === 'done' || view.kind === 'ready') {
@@ -348,6 +360,7 @@ export default function App({ api }: { api: Bridge }) {
         if (expert) setExpert({ ...expert, usage: undefined })
       }}
       onSave={async saved => {
+        if (saved.baseUrl !== settings.baseUrl || saved.model !== settings.model) preflight.reset()
         setSettings(saved)
         setNotice(undefined)
         if (game && !done && (tasks.length || game.tasksUnavailable)) await refresh(game)
@@ -394,6 +407,10 @@ export default function App({ api }: { api: Bridge }) {
               (notice.error ? 'bg-red-50 text-destructive' : 'bg-accent text-accent-foreground')}>
             <CircleAlert className="size-4" />
             <p className="max-h-10 grow overflow-y-auto">{notice.message}</p>
+            {suggestion && <Button variant="link" size="sm" className="h-6 px-1"
+              disabled={setup.disabled} onClick={() => setPanel(suggestion)}>
+              {suggestion === 'budget' ? '查看预算' : '检查设置'}
+            </Button>}
             {retryPath && (
               <Button variant="link" size="sm" className="h-6 px-1" onClick={() => choose(retryPath)}>
                 重新扫描
@@ -564,15 +581,16 @@ export default function App({ api }: { api: Bridge }) {
           </div>
         </Dialog>
       )}
-      {(panel === 'uninstall' || panel === 'replace') && game && (
-        <Dialog title={panel === 'uninstall' ? '卸载汉化补丁？' : '重新汉化游戏？'}
-          description={panel === 'uninstall'
-            ? '请先退出游戏。将移除「' + game.name + '」中的 DropLingo 补丁，保留游戏源文件和存档。'
-            : '请先退出游戏。将发送待译文本至 ' + settings?.baseUrl + '，可能再次计费。' +
+      {panel === 'uninstall' && game && (
+        <UninstallDialog api={api} game={game} dismiss={dismiss} uninstall={() => uninstall(game)} />
+      )}
+      {panel === 'replace' && game && (
+        <Dialog title="重新汉化游戏？"
+          description={'请先退出游戏。将发送待译文本至 ' + settings?.baseUrl + '，可能再次计费。' +
               (resume ? '会沿用已校验批次。' : reuse ? '优先复用本地匹配译文。' : '将从头翻译并更新本地任务。') + '成功后才会替换现有补丁。'}
           onDismiss={dismiss}>
-          {panel === 'replace' && preflight.warning}
-          {panel === 'replace' && !resume && (
+          {preflight.warning}
+          {!resume && (
             <label className="mt-4 flex items-center gap-2">
               <input type="checkbox" className="size-4 accent-primary" checked={reuse} onChange={e => setReuse(e.target.checked)} />
               复用匹配译文（节省调用）
@@ -580,9 +598,7 @@ export default function App({ api }: { api: Bridge }) {
           )}
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="outline" onClick={dismiss}>取消</Button>
-            {panel === 'uninstall'
-              ? <Button variant="destructive" onClick={() => uninstall(game)}>确认卸载</Button>
-              : <Button onClick={() => preflight.request(() => translate(game), true)}>确认重新汉化</Button>}
+            <Button onClick={() => preflight.request(() => translate(game), true)}>确认重新汉化</Button>
           </div>
         </Dialog>
       )}

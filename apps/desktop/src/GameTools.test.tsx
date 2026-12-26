@@ -36,7 +36,7 @@ const backups = [
   { id: 'recent', created: 1700000500, compatible: true, count: 43 },
   { id: 'older', created: 1700000000, compatible: false, count: 11 },
 ]
-const patch = { count: 43, canComplete: true, backups }
+const patch = { count: 43, canComplete: true, canExport: false, canRestore: true, backups }
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const settings = {
   dialogue: { font: 'auto', scale: 90 }, name: { font: 'bundled', scale: 115 },
@@ -481,12 +481,35 @@ it('starts only an explicit launcher, requires consent to delete a backup, then 
   expect(await screen.findByText(/已恢复/)).toBeVisible()
 })
 
+it('warns before removing a same-size patch from an incompatible version', async () => {
+  const uninstall = vi.fn()
+  const { user, drop } = mount({ uninstall, scan: async () => installed,
+    patchState: async () => ({ ...patch, count: 48, canComplete: false, canExport: false, canRestore: false }) })
+  await drop()
+  await user.click(button('补丁管理'))
+  await screen.findByText(/已安装 48 条译文/)
+  expect(button('导出补丁')).toBeDisabled()
+  expect(screen.getByText(/与当前游戏的文本或语境不匹配/)).toBeVisible()
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '卸载汉化' }))
+  expect(await screen.findByText(/无法在当前版本直接恢复/)).toBeVisible()
+  await user.click(button('取消'))
+  expect(uninstall).not.toHaveBeenCalled()
+})
+
+it('explains uncertain restore eligibility when the backup record cannot be read', async () => {
+  const { user, drop } = mount({ scan: async () => installed, patchState: async () => { throw Error('locked') } })
+  await drop()
+  await user.click(button('卸载汉化'))
+  expect(await screen.findByText(/无法确认备份/)).toBeVisible()
+  expect(button('确认卸载')).toBeEnabled()
+})
+
 it('shares only explicitly selected terms, never sends them to the independent ZIP', async () => {
   const exportPackage = vi.fn(async () => true)
   const terms = [{ source: 'A', target: '甲', alternatives: [], note: '隐私', kind: 'character' as const }]
   const task = { ...expert, options: { ...initialOptions('fast'), terms } }
   const { user, drop } = mount({ exportPackage, scan: async () => ({ ...installed, tasks: [task] }),
-    patchState: async () => ({ ...patch, count: 48, canComplete: false }) })
+    patchState: async () => ({ ...patch, count: 48, canComplete: false, canExport: true }) })
   await drop()
   await user.click(button('补丁管理'))
   await user.click(await screen.findByRole('button', { name: '导出补丁' }))

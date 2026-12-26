@@ -23,6 +23,8 @@ pub struct PatchState {
     pub count: usize,
     pub backups: Vec<Backup>,
     pub can_complete: bool,
+    pub can_export: bool,
+    pub can_restore: bool,
 }
 #[derive(Serialize)]
 pub struct FontState {
@@ -127,6 +129,11 @@ fn origin(s: &Selection, p: &ParsedPatch, profile: &Profile) -> String {
     } else {
         String::new()
     }
+}
+
+fn patch_eligibility(s: &Selection, patch: &ParsedPatch, profile: &Profile) -> (bool, bool) {
+    let restorable = !s.fingerprint.is_empty() && origin(s, patch, profile) == s.fingerprint;
+    (restorable && same_keys(s, &patch.translations), restorable)
 }
 
 fn imported_terms(p: &ParsedPatch, profile: &Profile) -> Result<Vec<Term>, String> {
@@ -283,6 +290,10 @@ impl Jobs {
         let p = current(s, &s.game()?)?;
         let profile = store.patch_profile()?;
         let count = p.as_ref().map_or(0, |p| p.translations.len());
+        let (can_export, can_restore) = p
+            .as_ref()
+            .map(|p| patch_eligibility(s, p, &profile))
+            .unwrap_or_default();
         let can_complete = count > 0
             && count < s.count
             && profile.scan == s.fingerprint
@@ -292,6 +303,8 @@ impl Jobs {
             count,
             backups: store.patch_history(&s.fingerprint)?,
             can_complete,
+            can_export,
+            can_restore,
         })
     }
     pub fn delete_backup(&self, w: &Workspace, id: &str) -> Result<(), String> {
@@ -404,7 +417,7 @@ impl Jobs {
         let (game, _) = s.checked(&|| false)?;
         let p = current(s, &game)?.ok_or("请先安装完整补丁。")?;
         let profile = w.open(s, "fast")?.patch_profile()?;
-        if !same_keys(s, &p.translations) || origin(s, &p, &profile) != s.fingerprint {
+        if !patch_eligibility(s, &p, &profile).0 {
             return Err("当前补丁不包含本版完整译文，请完成更新或补译后再导出。".into());
         }
         let game_name = if s.compatibility.title.is_empty() {

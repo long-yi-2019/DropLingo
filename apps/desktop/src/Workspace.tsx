@@ -64,7 +64,7 @@ export function DropArea({ over, choose, pending, clear }: {
           </span>
           <Button variant="ghost" size="sm" aria-label="移除补丁包" onClick={clear}><X /></Button>
         </div>
-      ) : <p className="mt-1.5 text-muted-foreground">支持 Ren’Py 游戏 EXE、文件夹或 .dlpatch 补丁。安装补丁无需 API。</p>}
+      ) : <p className="mt-1.5 text-muted-foreground">选择 Ren’Py 游戏 EXE 或文件夹。本机扫描、安装 .dlpatch 补丁均无需 API。</p>}
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         <Button variant="outline" onClick={() => choose(false)}>
           <File className="text-primary" />选择游戏

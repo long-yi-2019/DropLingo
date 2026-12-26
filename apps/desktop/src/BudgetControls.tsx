@@ -31,6 +31,7 @@ export function toPolicy(fields: PriceFields): Policy | string {
 
 type Props = {
   api: Bridge
+  initiallyOpen?: boolean
   game?: Game | null
   fields: PriceFields
   edit: (fields: PriceFields) => void
@@ -39,32 +40,35 @@ type Props = {
   resetBusy: (busy: boolean) => void
 }
 
-export function BudgetControls({ api, game, fields, edit, onClear, locked, resetBusy }: Props) {
-  const [show, setShow] = useState(false)
+export function BudgetControls({ api, initiallyOpen = false, game, fields, edit, onClear, locked, resetBusy }: Props) {
+  const [show, setShow] = useState(initiallyOpen)
   const toggle = useRef<HTMLButtonElement>(null)
   const [usage, setUsage] = useState<Usage>()
   const [confirm, setConfirm] = useState<Usage | 'analysis'>()
   const [feedback, setFeedback] = useState('')
   const [loading, setLoading] = useState(false)
   const policy = toPolicy(fields)
+  // Resetting usage refreshes Game in place. Only refetch on a new game
+  // or an explicit reopen, so resetting does not clear its own feedback.
+  const gamePath = game?.path
 
   useEffect(() => {
-    if (show) toggle.current?.scrollIntoView?.({ block: 'start' })
-  }, [show])
-
-  async function open() {
-    setShow(!show)
-    if (show || !game || loading) return
+    if (!show) return
+    toggle.current?.scrollIntoView?.({ block: 'start' })
+    if (!gamePath) return
+    let active = true
     setConfirm(undefined)
     setFeedback('')
     setLoading(true)
-    try {
-      setUsage(await api.getUsage())
-    } catch {
+    api.getUsage().then(usage => {
+      if (active) setUsage(usage)
+    }, () => {
+      if (!active) return
       setUsage(undefined)
       setFeedback('无法读取本游戏用量，请重新展开查看。')
-    } finally { setLoading(false) }
-  }
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [api, gamePath, show])
 
   function ask(action: Usage | 'analysis') {
     setFeedback('')
@@ -104,7 +108,7 @@ export function BudgetControls({ api, game, fields, edit, onClear, locked, reset
 
   return (
     <div className="rounded-lg border">
-      <button type="button" aria-label="计价与预算" ref={toggle} aria-expanded={show} disabled={locked} onClick={open}
+      <button type="button" aria-label="计价与预算" ref={toggle} aria-expanded={show} disabled={locked} onClick={() => setShow(!show)}
         className="flex w-full items-center justify-between rounded-lg px-3 py-2 font-medium hover:bg-accent">
         <span>计价与预算</span>
         <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">

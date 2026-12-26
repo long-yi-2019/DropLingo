@@ -43,6 +43,39 @@ fn swapping_fonts_keeps_text_and_rolls_between_the_last_three_revisions() {
 }
 
 #[test]
+fn installed_patch_eligibility_follows_keys_and_context_not_row_count() {
+    let (p, w, j, o) = setup("fast");
+    j.run_task(&w, &Fake::default(), o, false, |_| {}).unwrap();
+    let original = fs::read_to_string(p.script()).unwrap();
+    let state = j.patch_state(&w).unwrap();
+    assert!(state.can_export && state.can_restore);
+    for changed in [
+        original.replace("Spoiler 5", "Changed 5"),
+        original
+            .replace("Spoiler 5", "Swap")
+            .replace("Spoiler 6", "Spoiler 5")
+            .replace("Swap", "Spoiler 6"),
+    ] {
+        fs::write(p.script(), changed).unwrap();
+        j.scan(&p.0).unwrap();
+        let state = j.patch_state(&w).unwrap();
+        assert_eq!(state.count, 25);
+        assert!(!state.can_export && !state.can_restore);
+        assert!(j
+            .export_package(&w, &p.0.join("unsafe.dlpatch"), export("dlpatch"))
+            .is_err());
+    }
+    j.uninstall_managed(&w).unwrap();
+    assert!(!j.patch_state(&w).unwrap().backups[0].compatible);
+    fs::write(p.script(), original).unwrap();
+    j.scan(&p.0).unwrap();
+    let backup = &j.patch_state(&w).unwrap().backups[0];
+    assert!(backup.compatible);
+    j.restore_patch(&w, &backup.id).unwrap();
+    assert!(j.patch_state(&w).unwrap().can_export);
+}
+
+#[test]
 fn standard_import_checks_digest_and_partial_consent_before_writing() {
     let (p, w, j, o) = setup("fast");
     j.run_task(&w, &Fake::default(), o, false, |_| {}).unwrap();
@@ -78,7 +111,8 @@ fn standard_import_checks_digest_and_partial_consent_before_writing() {
     target
         .install_package(&offline, &package, &preview.digest, true)
         .unwrap();
-    assert!(target.patch_state(&offline).unwrap().can_complete);
+    let state = target.patch_state(&offline).unwrap();
+    assert!(state.can_complete && state.can_restore && !state.can_export);
     assert!(target
         .export_package(&offline, &q.0.join("partial.dlpatch"), export("dlpatch"))
         .is_err());

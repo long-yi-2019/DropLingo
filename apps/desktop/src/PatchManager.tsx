@@ -18,6 +18,38 @@ type Props = {
 type Action = { kind: 'delete' | 'restore'; backup: Backup }
 const date = (backup: Backup) => new Date(backup.created * 1000).toLocaleString('zh-CN', { hour12: false })
 
+export function UninstallDialog({ api, game, dismiss, uninstall }: Pick<Props, 'api' | 'game' | 'dismiss' | 'uninstall'>) {
+  const [status, setStatus] = useState<'checking' | 'compatible' | 'incompatible' | 'unknown'>('checking')
+  useEffect(() => {
+    let active = true
+    async function check() {
+      try {
+        const patch = await api.patchState()
+        if (active) setStatus(patch.canRestore ? 'compatible' : 'incompatible')
+      } catch {
+        if (active) setStatus('unknown')
+      }
+    }
+    void check()
+    return () => { active = false }
+  }, [api, game])
+  return (
+    <Dialog title="卸载汉化补丁？" onDismiss={dismiss}
+      description={'请先退出游戏。将移除「' + game.name + '」中的 DropLingo 补丁，保留游戏源文件和存档。'}>
+      <p className={status === 'compatible' || status === 'checking' ? 'mt-3 text-sm' : 'mt-3 text-sm text-amber-800'}>
+        {status === 'checking' && '正在核对本机备份…'}
+        {status === 'compatible' && '卸载时会在本机备份补丁。游戏文本不变时，可在补丁管理中恢复最近 3 份备份。'}
+        {status === 'incompatible' && '备份无法在当前版本直接恢复。建议先复制游戏目录，再卸载补丁。'}
+        {status === 'unknown' && '无法确认备份能否恢复。建议先复制游戏目录，再卸载补丁。'}
+      </p>
+      <div className="mt-6 flex justify-end gap-3">
+        <Button variant="outline" onClick={dismiss}>取消</Button>
+        <Button variant="destructive" disabled={status === 'checking'} onClick={uninstall}>确认卸载</Button>
+      </div>
+    </Dialog>
+  )
+}
+
 export function PatchManager({ api, game, task, dismiss, uninstall, review, restored, complete }: Props) {
   const [patch, setPatch] = useState<PatchState>()
   const [revision, setRevision] = useState(0)
@@ -27,7 +59,7 @@ export function PatchManager({ api, game, task, dismiss, uninstall, review, rest
   const [action, setAction] = useState<Action>()
   const [exporting, setExporting] = useState(false)
   const blocked = game.compatibility?.level === 'blocked'
-  const full = game.installed && !!game.count && patch?.count === game.count
+  const full = game.installed && patch?.canExport
 
   useEffect(() => {
     let active = true
@@ -127,7 +159,9 @@ export function PatchManager({ api, game, task, dismiss, uninstall, review, rest
                 <p className="text-xs text-muted-foreground">在专家工作区新建草稿并锁定已导入的译文。可手动解锁，不会自动调用模型。</p>
               </div>
             )}
-            {patch && !patch.canComplete && game.installed && patch.count < game.count &&
+            {patch && game.installed && !patch.canRestore &&
+              <p className="text-[13px] text-amber-800">补丁与当前游戏的文本或语境不匹配。请在原版本导出，或先备份游戏再更新补丁。</p>}
+            {patch?.canRestore && !patch.canComplete && game.installed && patch.count < game.count &&
               <p className="text-[13px] text-amber-800">
                 {game.tasks?.some(item => item.options.mode === 'expert')
                   ? '已有专家草稿，请先在专家工作区处理当前草稿。补译不会覆盖它。'

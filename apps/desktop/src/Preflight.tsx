@@ -33,7 +33,7 @@ export function EstimateLine({ estimate, settings, retry }: {
 
 export type Preflight = ReturnType<typeof usePreflight>
 
-// Consent belongs to one scan, including an analysis and its subsequent translation.
+// Consent belongs to one scan, endpoint and model, including the subsequent translation.
 // The backend rechecks the actual expert configuration before making requests.
 export function usePreflight(info: Compatibility | undefined, mode: Mode, settings: Settings | null, largerBudget: boolean,
   forecast: Forecast | undefined, remaining: boolean, openForecast: () => void) {
@@ -67,7 +67,7 @@ export function usePreflight(info: Compatibility | undefined, mode: Mode, settin
   }
   const dismiss = () => setPending(undefined)
   const dialog = pending && (
-    <Dialog title="确认预检提示" description={'将向 ' + settings?.baseUrl + ' 发送相关游戏文本，可能计费。本次扫描只需确认一次。'}
+    <Dialog title="确认预检提示" description={'将向 ' + settings?.baseUrl + ' 发送相关游戏文本，使用模型 ' + settings?.model + '，可能计费。重新扫描、更换服务或模型后需再次确认。'}
       onDismiss={dismiss}>
       {warning}
       <div className="mt-6 flex justify-end gap-3">
