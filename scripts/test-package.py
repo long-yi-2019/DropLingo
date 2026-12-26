@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from zipfile import ZipFile
+import package
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -14,18 +15,27 @@ ROOT = Path(__file__).resolve().parents[1]
 def check(archive):
     with tempfile.TemporaryDirectory(dir=ROOT / "target", prefix="离线验收 ") as tmp:
         root = Path(tmp)
-        with ZipFile(archive) as bundle:
-            bundle.extractall(root)
+        with archive.open("rb") as stream:
+            checksum = archive.with_suffix(".zip.sha256")
+            expected = f"{package.digest_file(stream)}  {archive.name}\n".encode()
+            if not checksum.is_file() or checksum.read_bytes() != expected:
+                raise ValueError("Missing or incorrect SHA-256 checksum or file name")
+            target = package.configured_version()
+            if archive.name != package.release_name(f"DropLingo {target}", target):
+                raise ValueError("Release name must match configured version")
+            with ZipFile(stream) as bundle:
+                package.verify_inventory(bundle, set(package.sources()) | {"README.md"})
+                for member in ("DropLingo.exe", "cli/droplingo.exe"):
+                    package.check_x64(bundle.read(member))
+                bundle.extractall(root)
         env = {k: v for k, v in os.environ.items() if not k.startswith("DROPLINGO_")}
         # In particular, don't rely on the developer's MinGW / Rust DLLs.
         env["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
         exe = root / "cli/droplingo.exe"
         from replay.sdk import files as replay_files
         replay_files(root / "replay/sdk")
-        for filename in ("DropLingo.exe", "WebView2Loader.dll", "README.md",
-                         "worker/PYTHON-LICENSE.txt", "worker/UNRPYC-LICENSE.txt"):
-            if not (root / filename).is_file():
-                raise RuntimeError(f"Missing desktop file {filename}")
+        if package.desktop_version(root / "DropLingo.exe") != target:
+            raise RuntimeError("Desktop executable version mismatch")
         guide = (ROOT / "docs/guide.md").read_text(encoding="utf-8")
         if (root / "README.md").read_text(encoding="utf-8") != guide:
             raise RuntimeError("The portable README must match the offline player guide")
@@ -36,16 +46,15 @@ def check(archive):
             asset = root / "assets/fonts" / name
             if not asset.is_file() or hashlib.sha256(asset.read_bytes()).hexdigest() != expected:
                 raise RuntimeError(f"Missing or invalid font asset {name}")
-        if (root / "settings.json").exists() or (root / ".env").exists():
-            raise RuntimeError("Release includes machine settings")
 
         def run(*args):
             return subprocess.run([exe, *args], cwd=root, capture_output=True, check=True,
                                   env=env, timeout=10, encoding="utf-8").stdout
 
         version = run("--version").strip()
-        if version.split()[-1] not in archive.name or not (root / "README.md").is_file():
-            raise RuntimeError("Version mismatch or missing README")
+        if package.release_name(version, target) != archive.name or f"`{version}`" not in guide:
+            raise RuntimeError("CLI, ZIP name or player guide version mismatch")
+        print("PASS SHA-256, release inventory, licenses, x64, desktop and CLI version")
         for name, filename in (("hello", "zh.json"), ("japanese", "ja-zh.json")):
             project = root / "tests" / "games" / name
             script = project / "game" / "script.rpy"

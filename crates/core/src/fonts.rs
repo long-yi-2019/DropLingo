@@ -154,26 +154,57 @@ pub(crate) fn needs_fallback(bytes: &[u8]) -> Option<bool> {
 fn asset(name: &str) -> Result<PathBuf, String> {
     let exe = env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("无法定位 DropLingo 所在目录。")?;
-    let mut path = dir.join("assets/fonts").join(name);
-    if !path.is_file() {
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .unwrap()
-            .parent()
-            .unwrap();
-        if cfg!(debug_assertions)
-            || dir.starts_with(workspace.join("target"))
-            || dir.starts_with(workspace.join("apps/desktop/src-tauri/target"))
-        {
-            path = workspace.join("assets/fonts").join(name);
+    asset_in(dir, name)
+}
+
+/// Resolve Cargo's normal executables, examples and test binaries relative
+/// to their current checkout. Never bake the build machine's path into a CLI
+/// or desktop release, or search unrelated ancestors for a replacement font.
+fn development_root(dir: &Path) -> Option<&Path> {
+    let profile = if dir.ends_with("deps") || dir.ends_with("examples") {
+        dir.parent()?
+    } else if dir.ends_with("out") {
+        // Cargo can place tests in <profile>/build/<crate>/<hash>/out.
+        let build = dir.ancestors().nth(3)?;
+        if !build.ends_with("build") {
+            return None;
         }
+        build.parent()?
+    } else {
+        dir
+    };
+    if !profile.ends_with("debug") && !profile.ends_with("release") {
+        return None;
     }
-    if !path.is_file() {
-        return Err(format!(
-            "未找到随包字体文件 {name}，请重新解压完整的 DropLingo。"
-        ));
+    let mut target = profile.parent()?;
+    if !target.ends_with("target") {
+        // Explicit --target builds insert a target triple before the profile.
+        target = target.parent()?;
     }
-    Ok(path)
+    if !target.ends_with("target") {
+        return None;
+    }
+    let mut root = target.parent()?;
+    if root.ends_with("apps/desktop/src-tauri") {
+        root = root.ancestors().nth(3)?;
+    }
+    (root.join("Cargo.toml").is_file() && root.join("crates/core/Cargo.toml").is_file())
+        .then_some(root)
+}
+
+fn asset_in(dir: &Path, name: &str) -> Result<PathBuf, String> {
+    let local = dir.join("assets/fonts").join(name);
+    if local.is_file() {
+        return Ok(local);
+    }
+    let root = if dir.ends_with("cli") {
+        dir.parent()
+    } else {
+        development_root(dir)
+    };
+    root.map(|p| p.join("assets/fonts").join(name))
+        .filter(|p| p.is_file())
+        .ok_or_else(|| format!("未找到随包字体文件 {name}，请重新解压完整的 DropLingo。"))
 }
 
 pub fn bundled_font() -> Result<PathBuf, String> {
@@ -467,6 +498,58 @@ pub fn check_fonts(settings: &FontSettings, text: &str) -> Result<Vec<FontCheck>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bundled_assets_follow_relocated_binaries_and_cargo_outputs() {
+        let root = env::temp_dir().join(format!("DropLingo assets {}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        for file in [
+            "Cargo.toml",
+            "crates/core/Cargo.toml",
+            "assets/fonts/OFL.txt",
+            "portable/assets/fonts/OFL.txt",
+            "cli/assets/fonts/OFL.txt",
+            "target/debug/assets/fonts/test.otf",
+        ] {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "fixture").unwrap();
+        }
+
+        for dir in ["cli", "target/debug"] {
+            let name = if dir == "cli" { "OFL.txt" } else { "test.otf" };
+            let local = root.join(dir);
+            assert_eq!(
+                asset_in(&local, name).unwrap(),
+                local.join("assets/fonts").join(name)
+            );
+        }
+        for dir in ["portable", "portable/cli"] {
+            assert_eq!(
+                asset_in(&root.join(dir), "OFL.txt").unwrap(),
+                root.join("portable/assets/fonts/OFL.txt"),
+                "{dir}"
+            );
+        }
+        for dir in [
+            "target/debug",
+            "target/release/deps",
+            "target/x86_64-pc-windows-gnu/release",
+            "target/debug/build/droplingo/abc/out",
+            "apps/desktop/src-tauri/target/release",
+            "apps/desktop/src-tauri/target/debug/examples",
+        ] {
+            assert_eq!(
+                asset_in(&root.join(dir), "OFL.txt").unwrap(),
+                root.join("assets/fonts/OFL.txt"),
+                "{dir}"
+            );
+        }
+        for dir in ["other", "target/release/unpacked", "unrelated/target/debug"] {
+            assert!(asset_in(&root.join(dir), "OFL.txt").is_err(), "{dir}");
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn offline_selection_ignores_missing_fonts_and_preserves_the_game_as_last_resort() {

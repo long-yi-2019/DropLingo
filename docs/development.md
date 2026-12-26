@@ -83,13 +83,23 @@ python scripts/test-context-patch.py --cli target/release/droplingo.exe
 npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fund playwright-core@1
 node scripts/test-desktop.mjs
 node scripts/test-desktop.mjs --distributions --modes
-python scripts/package.py
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --lookups
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --integrity
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --sharing
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --refusals
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --calibration
-node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --repair
+python -X utf8 scripts/test-release-gate.py
+python -X utf8 scripts/test-third-party.py
+python -X utf8 scripts/package.py
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --lookups
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --integrity
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --sharing
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --refusals
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --calibration
+node scripts/test-desktop.mjs dist/DropLingo-1.0.0-rc.1-windows-x64/DropLingo.exe --repair
+```
+
+打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-rc.1-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。候选包只在本地验收。
+
+从仓库根目录构建候选包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
+
+```powershell
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($PWD.Path)=/droplingo" + [char]31 + "--remap-path-prefix=$env:CARGO_HOME=/cargo"
 ```
 
 最后六条命令需先把 ZIP 解压到同名目录。`--integrity` 验证自动回放、确认后补译一条和重新检查。`--repair` 验证服务熔断倒计时、自动修复与手动补译。`--calibration` 验证查看估算、取消试译、预算内校准、正式续传和无重复安装。`--refusals` 通过本机模拟服务验证默认表保护、付费前取消、拒译、离线修正和补丁重建。`--sharing` 使用本地 Rust 编译的标记程序验证启动按钮，使用离线词典验证导出导入。
