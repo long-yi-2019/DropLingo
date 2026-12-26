@@ -43,7 +43,7 @@ pub struct Inherited {
     pub issue: String,
 }
 
-pub(super) fn workspace(game: &Path) -> Result<(String, String), String> {
+pub(crate) fn workspace(game: &Path) -> Result<(String, String), String> {
     // Preserve the canonical path hash used by V0.4 and later.
     let game = fs::canonicalize(game).map_err(|_| "无法定位游戏目录，请重新选择游戏。")?;
     let key = Sha256::digest(game.as_os_str().as_encoded_bytes());

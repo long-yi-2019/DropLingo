@@ -13,6 +13,7 @@ use droplingo_desktop::{
         },
         GameInfo, Jobs, ScanProgress, Translation,
     },
+    library::{Library, LibraryEntry, LibraryStore},
     package,
     settings::{Settings, SettingsInput, SettingsStore},
     store::{memory::MemorySource, NotePage, Page},
@@ -32,6 +33,7 @@ struct Summary {
 }
 
 struct Desktop {
+    library: LibraryStore,
     jobs: Jobs,
     settings: SettingsStore,
 }
@@ -47,6 +49,33 @@ async fn background<T: Send + 'static>(
     tauri::async_runtime::spawn_blocking(move || task(&app))
         .await
         .map_err(|_| "后台任务意外中断，请重新打开应用。".to_string())?
+}
+
+#[tauri::command]
+async fn library_list(state: AppState<'_>) -> Result<Library, String> {
+    background(state, |app| app.library.list()).await
+}
+
+#[tauri::command]
+async fn library_remember(
+    state: AppState<'_>,
+    entry: LibraryEntry,
+    previous_path: Option<String>,
+) -> Result<Library, String> {
+    background(state, move |app| {
+        app.library.remember(&entry, previous_path.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn library_pin(state: AppState<'_>, path: String, pinned: bool) -> Result<Library, String> {
+    background(state, move |app| app.library.pin(&path, pinned)).await
+}
+
+#[tauri::command]
+async fn library_remove(state: AppState<'_>, path: String) -> Result<Library, String> {
+    background(state, move |app| app.library.remove(&path)).await
 }
 
 #[tauri::command]
@@ -622,14 +651,20 @@ fn main() {
             "无法定位当前用户的应用数据目录。请检查 Windows 用户配置和 LOCALAPPDATA。",
         );
     };
+    let profile = PathBuf::from(local).join("DropLingo");
     let state = Arc::new(Desktop {
+        library: LibraryStore::new(profile.clone()),
         jobs: Jobs::default(),
-        settings: SettingsStore::new(PathBuf::from(local).join("DropLingo")),
+        settings: SettingsStore::new(profile),
     });
     tauri::Builder::default()
         .manage(state)
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            library_list,
+            library_remember,
+            library_pin,
+            library_remove,
             get_settings,
             save_settings,
             memories,
