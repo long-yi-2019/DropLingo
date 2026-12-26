@@ -6,6 +6,7 @@ use droplingo_desktop::jobs::{
     Jobs,
 };
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -98,6 +99,12 @@ fn gw088_types_and_export() {
     render_and_export("0.8.8");
 }
 
+#[test]
+#[ignore = "private 0.4.7, reviewed display sites, 0.8.8 portable package, AppContainer and pinned SDK"]
+fn gw090_native_and_restore() {
+    render_and_export("0.9.0");
+}
+
 /// Join by source location, not example order. The reviewed 0.8.7 set is
 /// independent of both the inference rules and the current number of findings.
 fn check_types(old: &Path, state: &Value) {
@@ -176,10 +183,12 @@ fn check_types(old: &Path, state: &Value) {
     assert!(skipped >= 64, "under 40% of the independently reviewed set");
 }
 
-fn compare_zip(old: &Path, new: &Path) {
+fn compare_zip(dist: &Path, new: &Path, version: &str) {
     use droplingo_core::fonts::{PORTABLE_FONT, PORTABLE_LICENSE};
-    let mut old =
-        zip::ZipArchive::new(fs::File::open(old.join("GW-0.4.7-zh-087.zip")).unwrap()).unwrap();
+    let prior = if version == "0.9.0" { "0.8.8" } else { "0.8.7" };
+    let name = format!("GW-0.4.7-zh-{}", prior.replace('.', ""));
+    let baseline = dist.join(&name).join(format!("{name}.zip"));
+    let mut old = zip::ZipArchive::new(fs::File::open(baseline).unwrap()).unwrap();
     let mut new = zip::ZipArchive::new(fs::File::open(new).unwrap()).unwrap();
     assert_eq!((old.len(), new.len()), (4, 4));
     for name in [
@@ -198,27 +207,53 @@ fn compare_zip(old: &Path, new: &Path) {
             .unwrap()
             .read_to_end(&mut current)
             .unwrap();
+        if version == "0.9.0" && name == "game/zz_droplingo.rpy" {
+            let parse = |data: &[u8]| {
+                droplingo_core::parse_patch(std::str::from_utf8(data).unwrap()).unwrap()
+            };
+            let before = parse(&previous);
+            let after = parse(&current);
+            assert_eq!(before.translations.len(), 46_490);
+            assert_eq!(after.translations.len(), 46_429);
+            assert!(after
+                .translations
+                .iter()
+                .all(|(k, v)| before.translations.get(k) == Some(v)));
+            assert_eq!(before.lookups, after.lookups);
+            assert_eq!(before.settings, after.settings);
+            continue;
+        }
         if name == "README.txt" {
             previous = String::from_utf8(previous)
                 .unwrap()
-                .replace("0.8.7", "0.8.8")
+                .replace(prior, version)
+                .replace(
+                    "46490 条",
+                    if version == "0.9.0" {
+                        "46429 条"
+                    } else {
+                        "46490 条"
+                    },
+                )
                 .into_bytes();
         }
         assert!(previous == current, "export changed {name}");
     }
-    println!("ZIP payload matches 0.8.7 with only the README version updated");
+    println!("Verified ZIP translations, font, license and README against {prior}");
 }
 
 fn render_and_export(patch_version: &str) {
     let lookup = patch_version != "0.8.6";
-    let types = patch_version == "0.8.8";
+    let restore = patch_version == "0.9.0";
+    let types = restore || patch_version == "0.8.8";
     let version = patch_version.replace('.', "");
     let base = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../target")
         .canonicalize()
         .unwrap();
     let home = base.join("gw086");
-    let old = base.parent().unwrap().join("dist/GW-0.4.7-zh-087");
+    let dist = base.parent().unwrap().join("dist");
+    let old = dist.join("GW-0.4.7-zh-087");
     let bin = std::env::current_exe().unwrap();
     let worker = bin.parent().unwrap().join("worker");
     fs::create_dir_all(&worker).unwrap();
@@ -243,7 +278,7 @@ fn render_and_export(patch_version: &str) {
     }
     let original = Game::open(&temp).unwrap();
     assert!(!original.installed().unwrap());
-    let translations: BTreeMap<String, String> =
+    let mut translations: BTreeMap<String, String> =
         serde_json::from_slice(&fs::read(home.join("combined.json")).unwrap()).unwrap();
     let scan = original.scan().unwrap();
     if types {
@@ -259,7 +294,7 @@ fn render_and_export(patch_version: &str) {
     }
     assert_eq!(scan.supplemental, 385);
     assert_eq!(scan.supplemental_occurrences, 593);
-    assert_eq!(scan.entries.len(), 60_987);
+    assert_eq!(scan.entries.len(), if restore { 60_872 } else { 60_987 });
     assert_eq!(scan.flow.added, 386);
     assert_eq!(scan.flow.sites, scan.flow.resolved + scan.uncertain);
     assert!(!scan.flow.truncated);
@@ -270,6 +305,43 @@ fn render_and_export(patch_version: &str) {
         assert_eq!(translations.get(key), Some(value));
     }
     let scanned: BTreeSet<_> = scan.entries.iter().map(|e| e.source.as_str()).collect();
+    if restore {
+        // Incremental context stamps resolve menu choices via branch - 1.
+        // Filtering native translation keys must also renumber these heads.
+        assert_eq!(scan.scenes.len(), scan.entries.len());
+        let mut heads = BTreeSet::new();
+        let mut unlinked = 0;
+        for (i, scene) in scan.scenes.iter().enumerate() {
+            if scene.branch == 0 {
+                assert_eq!(scan.entries[i].kind, droplingo_core::Kind::Interface);
+                unlinked += 1;
+            } else if heads.insert(scene.branch) {
+                assert_eq!(scene.branch, i + 1, "stale branch at entry {i}");
+            }
+        }
+        assert_eq!(unlinked, scan.flow.added);
+        assert_eq!(heads.len(), 1_246);
+        println!(
+            "Verified {} branch heads and {unlinked} supplemental entries",
+            heads.len()
+        );
+
+        // The sorted list of reviewed screen settings is private. Pin the
+        // exact set to catch losing even one story key to a future filter.
+        let removed: Vec<_> = translations
+            .keys()
+            .map(String::as_str)
+            .filter(|key| !scanned.contains(key))
+            .collect();
+        assert_eq!(removed.len(), 61);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(removed.join("\n").as_bytes())),
+            "c2b7e2c9790428d8d06d1d78df6c23db92b886ff7e1452e5fc3da67221775b41"
+        );
+        translations.retain(|k, _| scanned.contains(k.as_str()));
+        assert_eq!(translations.len(), 46_429);
+        assert!(!scan.excluded.iter().any(|s| s == "skip"));
+    }
     assert_eq!(scanned.len(), translations.len());
     for (list, n) in [("quests.json", 136), ("notices.json", 117)] {
         let keys: Vec<String> =
@@ -280,7 +352,7 @@ fn render_and_export(patch_version: &str) {
             assert!(translations.contains_key(&key) && !baseline.contains_key(&key));
         }
     }
-    assert_eq!(scan.excluded.len(), 14);
+    assert_eq!(scan.excluded.len(), if restore { 13 } else { 14 });
     assert_eq!(
         scan.original_unique - scan.excluded.len(),
         translations.len()
@@ -306,6 +378,12 @@ fn render_and_export(patch_version: &str) {
     let workspace = Workspace::new(run.join("workspace"), "offline", "dictionary");
     let info = jobs.scan(&temp).unwrap();
     assert!(info.installed);
+    if restore {
+        // This title has Spanish resources, and the installed DropLingo
+        // patch is Chinese. Neither should be counted as native Chinese.
+        let compatibility = serde_json::to_value(&info.compatibility).unwrap();
+        assert_eq!(compatibility["nativeChinese"]["status"], "none");
+    }
     let verified = if lookup {
         let state = info.compatibility.translation_state;
         fs::write(
@@ -359,7 +437,7 @@ fn render_and_export(patch_version: &str) {
                 translations.len()
             );
         } else if types {
-            compare_zip(&old, &dest);
+            compare_zip(&dist, &dest, patch_version);
         }
     }
     let result =
@@ -384,7 +462,63 @@ fn render_and_export(patch_version: &str) {
     assert!(r.complete && r.menu && r.input && r.dialogue && r.opening && r.layouts > 15);
     assert_eq!((r.missing, r.italic), (0, 0));
     assert_eq!(result.unmatched, 0);
+    if restore {
+        let backup = jobs.patch_state(&workspace).unwrap().backups.remove(0);
+        assert!(backup.compatible);
+        assert_eq!(backup.count, translations.len());
+        jobs.restore_patch(&workspace, &backup.id).unwrap();
+        let previous = original.read_patch().unwrap();
+        assert!(previous.translations == translations);
+        assert!(previous.lookups.is_empty());
+        let prior = dist.join("GW-0.4.7-zh-088/GW-0.4.7-zh-088.dlpatch");
+        let preview = jobs.preview_package(&prior).unwrap();
+        println!(
+            "0.8.8 import: {} of {} matched, {} in archive",
+            preview.matched, preview.total, preview.translations
+        );
+        assert_eq!(preview.status, "partial");
+        assert_eq!(preview.translations, 46_490);
+        assert_eq!(preview.total, translations.len());
+        assert_eq!(preview.matched, 45_464);
+        jobs.install_package(&workspace, &prior, &preview.digest, true)
+            .unwrap();
+        let legacy = original.read_patch().unwrap();
+        assert_eq!(legacy.translations.len(), preview.matched);
+        assert!(legacy
+            .translations
+            .iter()
+            .all(|(k, v)| translations.get(k) == Some(v)));
+        // The older context stamps differ for a further 965 keys. Keep the
+        // strict import check even though an offline dictionary is available.
+        let withheld: Vec<_> = translations
+            .keys()
+            .filter(|k| !legacy.translations.contains_key(*k))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(withheld.len(), 965);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(withheld.join("\n").as_bytes())),
+            "f82a99e5fb02b1be207c5a959c13a4941a81e601493437156e4a1e6841723426"
+        );
+        assert!(legacy.lookups.contains("[name]: [description]"));
+        let package = run.join(format!("GW-0.4.7-zh-{version}.dlpatch"));
+        let preview = jobs.preview_package(&package).unwrap();
+        assert_eq!(preview.status, "exact");
+        jobs.install_package(&workspace, &package, &preview.digest, false)
+            .unwrap();
+        let imported = original.read_patch().unwrap();
+        assert!(imported.translations == translations);
+        assert_eq!(imported.lookups.len(), 1);
+        assert!(imported.lookups.contains("[name]: [description]"));
+        println!("Restored local backup, verified partial legacy import and complete new package");
+    }
     jobs.uninstall_managed(&workspace).unwrap();
     assert!(!original.installed().unwrap());
+    if restore {
+        let clean = jobs.scan(&temp).unwrap();
+        assert!(!clean.installed);
+        let compatibility = serde_json::to_value(&clean.compatibility).unwrap();
+        assert_eq!(compatibility["nativeChinese"]["status"], "none");
+    }
     fs::remove_file(temp.join("game/archive.rpa")).unwrap();
 }
