@@ -38,7 +38,7 @@
 
 核对下载文件的 SHA-256 后，完整解压到新目录，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
 
-[RC1 历史验收结果](docs/verification/v1.0.0-rc.1/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+[V1.0.0 验收结果、下载文件名和校验值](docs/verification/v1.0.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
 
 **从旧版升级**　V0.9.1 更新了提示词，旧模板的任务无法直接续传。请先在旧版完成长任务，再按[升级说明](docs/guide.md#续传与升级)备份工作区。
 

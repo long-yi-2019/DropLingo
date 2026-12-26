@@ -9,7 +9,7 @@
 | 做到哪了，下一项是什么 | [路线图与功能清单](../ROADMAP.md) |
 | 如何扫描、翻译、检查和撤回 | [系统设计、界面交互图和任务流程图](architecture.md) |
 | 如何比较提示词、复测游戏 | [翻译质量评测](quality.md) |
-| 如何复查 Windows 候选包、双游戏及撤回 | [RC1 实测](verification/v1.0.0-rc.1/README.md) |
+| 如何复查 Windows 便携包、双游戏及撤回 | [1.0.0 验收](verification/v1.0.0/README.md) · [RC1 实测](verification/v1.0.0-rc.1/README.md) |
 | 如何核对整作成本、缓存与双向评审 | [V0.9.1 对照](verification/v0.9.1/README.md) |
 | 如何核对界面配置、已有中文和旧补丁 | [V0.9.0 回归](verification/v0.9.0/README.md) |
 | 如何复测类型分析、误过滤和动态提示 | [V0.8.8 回归](verification/v0.8.8/README.md) |
@@ -111,7 +111,7 @@ $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($PWD.Path)=/droplingo" + [
 
 ### 复核并归档正式版
 
-在 D 盘使用干净的源码目录和固定提交。版本号、随包手册和锁文件须在构建前确定。以下命令假定上面的 Windows 包已经构建并解压到同名目录。第三方源码首次下载见[分发说明](third-party.md)。如有改动，重新构建全部相关附件。
+在 D 盘使用干净的源码目录和固定提交。版本号、随包手册和锁文件须在构建前确定。以下命令假定上面的 Windows 包已经构建并解压到同名目录。复核已有交付物时，请在对应的构建提交上执行，验收记录可能在构建后单独提交。第三方源码首次下载见[分发说明](third-party.md)。如有改动，重新构建全部相关附件。
 
 ```powershell
 . ./scripts/dev-env.ps1
