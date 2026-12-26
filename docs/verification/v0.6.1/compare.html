@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>缓存命中与翻译成本 · DropLingo V0.6.1</title>
+<style>
+:root{--ink:#182448;--muted:#55647b;--line:#dfe5ef;--old:#71819a;--new:#2857d1;--good:#08715d;--warn:#a34a19;--mint:#81efd1}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}a{color:var(--new);text-underline-offset:3px}button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}button{border:none;background:none}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #557aff;outline-offset:3px}
+main{width:min(1136px,93%);margin:auto;padding:30px 0 36px}
+.brand,.top,.group,.tabs,.legend,.metric-title,.scope,.head,.price,.price-controls,.pair-values,.wrapline{display:flex;align-items:center}
+.brand{gap:10px;font-weight:700;font-size:17px;letter-spacing:-.3px}
+.brand span{border-left:1px solid #cad2e3;margin-left:6px;padding-left:16px;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+.top,.scope,.head,.price,.wrapline{justify-content:space-between;gap:12px}
+.top>span,.sub,.scope,.notes,.price p,.hint{font-size:13px;color:var(--muted)}
+.top>span{background:white;border:1px solid var(--line);padding:4px 10px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;font-weight:750;line-height:1.24}
+h2{font-size:18px;letter-spacing:-.03em}
+.title{margin-top:24px;align-items:flex-end}
+.title p{margin-top:7px}
+.tabs{flex-shrink:0;gap:3px;background:#e7ecf5;padding:4px;border-radius:11px}
+.tabs button{border-radius:8px;min-height:32px;padding:4px 18px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs button:hover{color:var(--new)}
+.tabs [aria-pressed=true]{background:#fff;color:var(--new);box-shadow:0 1px 4px #2236681b}
+.scope{margin:16px 0 10px;flex-wrap:wrap;gap:5px}
+.scope b{color:var(--ink)}
+.legend{gap:16px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dot:before{content:"";display:inline-block;vertical-align:1px;margin-right:6px;width:9px;height:9px;border-radius:3px;background:var(--old)}
+.dot.latest:before{background:var(--new)}
+.surface,.metric{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 9px #1d345006}
+#overview{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+.metric{position:relative;padding:20px 23px;overflow:hidden;min-width:0}
+.metric-title{gap:8px;font-weight:600;font-size:14px}
+.primary .metric-title small{display:inline-block;white-space:nowrap;color:#fff;font-weight:600;font-size:11px;border:1px solid #ffffff47;border-radius:6px;padding:1px 6px}
+.icon{width:20px;height:20px;stroke:var(--new);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.primary{background:linear-gradient(112deg,#152e66,#224197);border-color:#1c3775;color:white}
+.primary:after{content:"";position:absolute;right:-85px;top:-128px;width:237px;height:237px;border:1px solid #ffffff28;border-radius:50%;box-shadow:0 0 0 18px #ffffff07,0 0 0 42px #ffffff07,0 0 0 68px #ffffff07;pointer-events:none}
+.primary .icon{stroke:var(--mint)}
+.value{font-size:clamp(26px,3vw,37px);font-weight:700;line-height:1.3;letter-spacing:-.04em;overflow-wrap:anywhere}
+.metric .group{gap:10px;flex-wrap:wrap;margin:11px 0 8px}
+.baseline{font-size:13px;color:var(--muted)}
+.primary .baseline{color:#dce5ff}
+.tag{display:inline-flex;align-items:center;padding:3px 7px;border-radius:7px;line-height:1.55;font-size:12px;font-weight:600;background:#f0f2f7;color:var(--muted);white-space:nowrap}
+.up{color:var(--good);background:#e0f6f0}
+.down{color:var(--warn);background:#fff0e3}
+.primary .tag{background:#ffffff20;color:#fff}
+.primary .tag.up{background:#1b535f;color:var(--mint)}
+.primary .tag.down{background:#593453;color:#ffdfb9}
+.target{height:6px;border-radius:12px;background:#ffffff26;position:relative;margin:18px 0 5px}
+.target i{display:block;height:100%;background:var(--mint);border-radius:12px}
+.target:after{content:"";position:absolute;left:50%;width:2px;height:12px;top:-3px;background:white}
+.hint{font-size:12px}.primary .hint{color:#cfddff}
+.summary-line{margin-top:17px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.summary-line b{color:var(--ink);font-size:13px;margin-left:4px}
+.price{margin:14px 0 20px;padding:15px 21px}
+.price strong{margin-right:6px;font-size:14px}
+.price p,.price a{font-size:12px}.price p{margin-top:3px}
+.price-controls{gap:12px}
+.price label{font-size:12px;color:var(--muted);display:grid;gap:4px;white-space:nowrap}
+.price input,.price select{min-width:0;width:103px;background:#f8fafe;border:1px solid #d7dfed;border-radius:7px;font-size:14px;line-height:1.4;height:34px;color:var(--ink);padding:4px 9px}
+.price input:invalid{border-color:#cc6531}
+.price select{width:120px}.price [role=alert]{color:#a43713}
+.panel{padding:20px 24px;margin-bottom:16px}
+.panel .head{margin-bottom:12px}
+.panel .tabs{background:#f0f3f8}.panel .tabs button{padding:3px 12px;font-size:12px;min-height:27px}
+.panel .sub{font-size:12px;margin-top:3px}
+.scale{display:inline-flex;align-items:center;font-size:13px;gap:6px;cursor:pointer;white-space:nowrap}
+.scale input{accent-color:var(--new);margin:0;width:15px;height:15px;cursor:pointer}
+.panel .group{gap:16px}
+.cols{display:grid;grid-template-columns:minmax(153px,1.25fr) minmax(192px,2fr) minmax(75px,.7fr) repeat(3,minmax(90px,.8fr));align-items:center;gap:14px}
+.chart-header,.th{color:var(--muted);font-size:12px;background:#f4f6fb;border-radius:8px;padding:9px 12px}
+.chart-header>span:nth-child(n+3),.numbers,.num{text-align:right}
+.band{padding:13px 12px;border-bottom:1px solid #e9edf5;font-size:13px}
+.band:last-child,.numbers:last-child{border-bottom:0}
+.corpus strong{font-size:14px;font-weight:650}.corpus span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.pair-values{gap:12px}.pair-values+.pair-values{margin-top:5px}
+.track{height:8px;border-radius:4px;position:relative;background:#eff2f8;flex:1}
+.track:after{position:absolute;content:"";left:50%;top:-2px;width:1px;height:12px;background:#b5bfd255}
+.track i{height:100%;background:var(--old);border-radius:4px;display:block}
+.pair-values.latest .track i{background:var(--new)}
+.pair-values span{font-weight:500;color:var(--muted);font-size:13px;min-width:56px;text-align:right}
+.pair-values.latest span,.num strong,.latest b{color:var(--new);font-weight:650}
+.diff{text-align:right}
+.num strong,.num span{display:block;overflow-wrap:anywhere}.num span{color:var(--muted)}
+.num small{display:none}.num strong{margin-top:4px}
+.chart-foot{border-top:1px solid var(--line);padding:12px 12px 0}
+.numbers{display:grid;align-items:center;grid-template-columns:1.6fr .5fr repeat(7,1fr);gap:10px;font-size:13px;padding:9px 12px}
+.numbers span:first-child{text-align:left}
+.numbers span{min-width:0;overflow-wrap:anywhere}
+.numbers:not(.th) span:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.numbers.th{font-size:12px}
+.numbers.latest{color:var(--new);font-weight:600}
+.numbers.all{background:#f1f5ff}
+.numbers:nth-child(odd):not(:last-child){border-bottom:1px solid var(--line)}
+.wrapline{margin-top:12px;flex-wrap:wrap;gap:6px 12px}
+.notes{padding:0 4px;font-size:12px}.notes summary{font-size:13px;font-weight:600;color:var(--ink)}
+.notes p{margin:7px 0}
+.blank{grid-column:1/-1;border:1px dashed #cad4e7;color:var(--muted);background:#fff;border-radius:12px;padding:36px;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:1010px){
+  .metric{padding:17px}.metric .group{gap:6px}
+  .cols{gap:9px;grid-template-columns:minmax(115px,1.25fr) minmax(150px,1.8fr) minmax(75px,.8fr) repeat(3,minmax(67px,.78fr))}
+  .panel{padding:18px}.price-controls{gap:8px}.price input{width:86px}
+  .numbers{font-size:12px;gap:6px;padding-inline:7px}
+}
+@media(max-width:880px){
+  .price{align-items:stretch;flex-direction:column}
+  .price-controls{display:grid;grid-template-columns:1.1fr repeat(3,1fr)}.price input,.price select{width:100%}
+  .numbers.th{display:none}
+  .numbers{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px;gap:7px 10px;text-align:left;font-size:13px}
+  .numbers:not(.th) span:first-child{grid-column:1/-1;justify-content:flex-start;font-size:14px}
+  .numbers:not(.th) span[data-label]:before{content:attr(data-label);display:block;color:var(--muted);font-weight:400;font-size:11px}
+  .numbers.latest{background:#f5f8ff}
+}
+@media(max-width:750px){
+  main{width:92%;padding-top:20px}
+  #overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .primary{grid-column:1/-1}
+  .metric .group{margin:7px 0}.primary .value{font-size:35px}.target{margin-top:14px}
+  .metric{padding:14px 16px}.summary-line{margin-top:10px;padding-top:8px}
+  .title{flex-direction:column;align-items:flex-start;margin-top:20px}.title .tabs{width:100%}.title .tabs button{flex:1}
+  .chart-header{display:none}
+  .band{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:15px 0}
+  .corpus{grid-area:1/1/2/3}.corpus span{margin:0}.diff{grid-area:1/3/2/4}
+  .tracks{grid-column:1/-1}.num{text-align:left}.num small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+  .num strong{margin-top:1px}.chart-foot{padding-left:0}.top>span{font-size:11px}
+  .panel .head{flex-wrap:wrap;gap:10px;margin-bottom:4px}.panel .group{width:100%;gap:10px;justify-content:space-between}
+  .panel .sub{margin-bottom:6px}.panel{padding:15px 17px}
+  .brand span{font-size:12px;margin-left:0;padding-left:10px}
+}
+@media(max-width:520px){
+  .price-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.price{padding:14px 16px}
+  .value{font-size:23px}.summary-line b{display:block;margin:2px 0 0}
+  .metric .group{display:grid;justify-items:start}.primary .group{display:flex;gap:12px}
+  .metric:not(.primary){display:flex;flex-direction:column}.metric .summary-line{margin-top:auto}.metric:not(.primary) .baseline{padding-bottom:9px}
+  .summary-line b{overflow-wrap:anywhere}.wrapline{font-size:13px}.diff{justify-self:end}
+  .scope{font-size:12px}.metric-title{font-size:13px;gap:5px}.metric-title .icon{width:17px}
+  .brand{font-size:15px;gap:6px}.brand span{display:none}
+  .tabs button{padding:4px 7px}.baseline{font-size:12px}
+  .panel .tabs{flex:1}.panel .tabs button{flex:1;padding:4px 6px}.scale{font-size:12px}
+  .numbers{font-size:12px;padding-inline:3px;gap:7px 5px}
+  .metric{padding:13px}.notes{font-size:12px}
+}
+@media print{body{background:white}main{width:100%;padding:0}.panel,.metric{break-inside:avoid}.tabs button:not([aria-pressed=true]){display:none}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="top">
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="31" height="31"><rect x="0" width="32" height="32" rx="9" fill="#2857d1"/><path d="M8 7h9a9 9 0 0 1 0 18H8l5-5h4a4 4 0 0 0 0-8h-4z" fill="#fff"/><path d="M7 11l5 5-5 5z" fill="#81efd1"/></svg>DropLingo<span>版本实测</span></div>
+    <span>V0.6.0 &nbsp;→&nbsp; V0.6.1</span>
+  </div>
+  <div class="head title">
+    <div><h1>缓存命中与翻译成本</h1><p class="sub">DeepSeek V4.1 Flash · 质量档 · 正文翻译与自动校对</p></div>
+    <div class="tabs" role="group" aria-label="选择轮次">
+      <button data-round="0" aria-pressed="true">全部轮次</button>
+      <button data-round="1" aria-pressed="false">第 1 轮</button>
+      <button data-round="2" aria-pressed="false">第 2 轮</button>
+    </div>
+  </div>
+</header>
+<noscript>请在支持 JavaScript 的浏览器中打开此离线报告。</noscript>
+<div class="scope">
+  <div id="scope" aria-live="polite"></div>
+  <div class="legend"><span class="dot">V0.6.0</span><span class="dot latest">V0.6.1</span></div>
+</div>
+<section id="overview" aria-label="正文与校对合计"></section>
+<section class="price surface" aria-label="估算价格">
+  <div>
+    <strong>估算单价</strong><span class="sub">元 / 百万 Token</span>
+    <p>参考 <a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/" target="_blank" rel="noopener noreferrer">DeepSeek 官方价格 ↗</a>，仅供测算，非玻尔账单。</p>
+    <p id="price-error" role="alert" hidden>请为三项单价填写有效的非负数字。</p>
+  </div>
+  <div class="price-controls">
+    <label>价格方案<select id="preset"><option value="low">低峰</option><option value="high">高峰</option><option value="flat">无折扣</option><option value="custom">自定义</option></select></label>
+    <label>未命中输入<input type="number" min="0" step="any" inputmode="decimal" value="1" id="miss"></label>
+    <label>命中输入<input type="number" min="0" step="any" inputmode="decimal" value="0.02" id="cached"></label>
+    <label>输出<input type="number" min="0" step="any" inputmode="decimal" value="4" id="output"></label>
+  </div>
+</section>
+<section class="surface panel" aria-label="各语料对比">
+  <div class="head">
+    <div><h2>分语料对比</h2><p class="sub">每行上方为 V0.6.0，下方为 V0.6.1。</p></div>
+    <div class="group">
+      <label class="scale"><input type="checkbox" id="scale">折算每万条</label>
+      <div class="tabs" role="group" aria-label="语料统计阶段">
+        <button data-stage="body" aria-pressed="true">合计</button>
+        <button data-stage="translate" aria-pressed="false">正文</button>
+        <button data-stage="review" aria-pressed="false">校对</button>
+      </div>
+    </div>
+  </div>
+  <div id="chart"></div>
+</section>
+<section class="surface panel" aria-label="用量汇总">
+  <div class="head"><div><h2>分阶段用量</h2><p class="sub">按所选轮次累计，输入和输出以 Token 计。</p></div></div>
+  <div id="totals"></div>
+</section>
+<details class="notes" open>
+<summary>样本与计算方法</summary>
+<p>质量档固定术语和背景，并发上限为 2，开启自动校对和缓存预热。每次均从独立工作区开始。两个版本交替先后运行。四组英日自写语料各测两轮，两款游戏只测第一轮。两轮的语料构成不同。</p>
+<p>只计同一语料、同一轮次中两个版本均完成的配对。重复运行的条数逐次相加，含完成任务中的失败请求和重试，不含术语分析、全文精校和评分。命中率按有缓存明细的输入 Token 加权计算。未上报明细的输入不计入命中率，费用按未命中单价估算。变化幅度均按未取整的原始数据计算。</p>
+<p>估算费用为未命中输入、命中输入、输出分别乘以对应单价，合计后除以一百万。无折扣方案使用低峰普通输入和输出单价。每万条费用和耗时由实测总量按处理条数等比折算，长篇实际表现会随文本结构、网络和服务端缓存状态变化。</p>
+<p>页面仅包含统计数字，调整价格和切换轮次均在本机计算。</p>
+</details>
+</main>
+
+<script id="model">
+const data=[{"key":"en","label":"英文短篇","lines":100,"round":1,"old":{"ms":16078,"translate":{"calls":14,"input":12218,"output":1559,"cached":7168,"miss":5050,"unknown_input":0,"request_ms":16264},"review":{"calls":8,"input":6857,"output":218,"cached":1920,"miss":4937,"unknown_input":0,"request_ms":5741}},"new":{"ms":13140,"translate":{"calls":14,"input":13480,"output":1569,"cached":5248,"miss":8232,"unknown_input":0,"request_ms":13904},"review":{"calls":8,"input":6809,"output":219,"cached":3584,"miss":3225,"unknown_input":0,"request_ms":5204}}},{"key":"en","label":"英文短篇","lines":100,"round":2,"old":{"ms":26172,"translate":{"calls":14,"input":12208,"output":1567,"cached":9152,"miss":3056,"unknown_input":0,"request_ms":27249},"review":{"calls":8,"input":6852,"output":224,"cached":4224,"miss":2628,"unknown_input":0,"request_ms":5926}},"new":{"ms":31141,"translate":{"calls":14,"input":13469,"output":1571,"cached":9856,"miss":3613,"unknown_input":0,"request_ms":30607},"review":{"calls":8,"input":6801,"output":221,"cached":3456,"miss":3345,"unknown_input":0,"request_ms":7729}}},{"key":"ja","label":"日文短篇","lines":100,"round":1,"old":{"ms":15391,"translate":{"calls":14,"input":12567,"output":1602,"cached":8064,"miss":4503,"unknown_input":0,"request_ms":18345},"review":{"calls":7,"input":6250,"output":202,"cached":3392,"miss":2858,"unknown_input":0,"request_ms":3570}},"new":{"ms":11484,"translate":{"calls":14,"input":13803,"output":1593,"cached":5888,"miss":7915,"unknown_input":0,"request_ms":13243},"review":{"calls":7,"input":6117,"output":201,"cached":2368,"miss":3749,"unknown_input":0,"request_ms":4196}}},{"key":"ja","label":"日文短篇","lines":100,"round":2,"old":{"ms":18312,"translate":{"calls":14,"input":12577,"output":1602,"cached":9472,"miss":3105,"unknown_input":0,"request_ms":16041},"review":{"calls":7,"input":6255,"output":200,"cached":3456,"miss":2799,"unknown_input":0,"request_ms":8044}},"new":{"ms":18312,"translate":{"calls":14,"input":13805,"output":1602,"cached":11003,"miss":2802,"unknown_input":0,"request_ms":18171},"review":{"calls":8,"input":7105,"output":237,"cached":2880,"miss":4225,"unknown_input":0,"request_ms":8982}}},{"key":"story-en","label":"英文连续故事","lines":104,"round":1,"old":{"ms":15938,"translate":{"calls":10,"input":12968,"output":1802,"cached":4352,"miss":8616,"unknown_input":0,"request_ms":12780},"review":{"calls":6,"input":6278,"output":251,"cached":3008,"miss":3270,"unknown_input":0,"request_ms":3840}},"new":{"ms":12625,"translate":{"calls":9,"input":13026,"output":1786,"cached":4608,"miss":8418,"unknown_input":0,"request_ms":10971},"review":{"calls":6,"input":6536,"output":261,"cached":2688,"miss":3848,"unknown_input":0,"request_ms":4084}}},{"key":"story-en","label":"英文连续故事","lines":104,"round":2,"old":{"ms":15813,"translate":{"calls":10,"input":12948,"output":1801,"cached":3968,"miss":8980,"unknown_input":0,"request_ms":12817},"review":{"calls":6,"input":6065,"output":230,"cached":3072,"miss":2993,"unknown_input":0,"request_ms":4374}},"new":{"ms":14563,"translate":{"calls":9,"input":13026,"output":1781,"cached":5248,"miss":7778,"unknown_input":0,"request_ms":12088},"review":{"calls":7,"input":7393,"output":281,"cached":2560,"miss":4833,"unknown_input":0,"request_ms":5409}}},{"key":"story-ja","label":"日文连续故事","lines":97,"round":1,"old":{"ms":14046,"translate":{"calls":9,"input":12146,"output":1615,"cached":5056,"miss":7090,"unknown_input":0,"request_ms":11022},"review":{"calls":6,"input":5494,"output":135,"cached":1472,"miss":4022,"unknown_input":0,"request_ms":4465}},"new":{"ms":15313,"translate":{"calls":8,"input":12204,"output":1615,"cached":3136,"miss":9068,"unknown_input":0,"request_ms":12356},"review":{"calls":6,"input":5892,"output":137,"cached":2368,"miss":3524,"unknown_input":0,"request_ms":3993}}},{"key":"story-ja","label":"日文连续故事","lines":97,"round":2,"old":{"ms":19500,"translate":{"calls":9,"input":12146,"output":1604,"cached":3456,"miss":8690,"unknown_input":0,"request_ms":16699},"review":{"calls":6,"input":5489,"output":136,"cached":3072,"miss":2417,"unknown_input":0,"request_ms":4437}},"new":{"ms":14218,"translate":{"calls":8,"input":12190,"output":1608,"cached":5312,"miss":6878,"unknown_input":0,"request_ms":12610},"review":{"calls":6,"input":6044,"output":165,"cached":4032,"miss":2012,"unknown_input":0,"request_ms":3060}}},{"key":"ace","label":"Ace in Another World","lines":280,"round":1,"old":{"ms":90437,"translate":{"calls":100,"input":106196,"output":5140,"cached":48128,"miss":58068,"unknown_input":0,"request_ms":84583},"review":{"calls":60,"input":70423,"output":1694,"cached":31680,"miss":38743,"unknown_input":0,"request_ms":46974}},"new":{"ms":79125,"translate":{"calls":98,"input":113133,"output":5087,"cached":56768,"miss":56365,"unknown_input":0,"request_ms":79856},"review":{"calls":59,"input":68480,"output":1683,"cached":39104,"miss":29376,"unknown_input":0,"request_ms":38159}}},{"key":"question","label":"The Question","lines":194,"round":1,"old":{"ms":31640,"translate":{"calls":22,"input":25417,"output":2586,"cached":8704,"miss":16713,"unknown_input":0,"request_ms":25064},"review":{"calls":17,"input":19806,"output":932,"cached":8512,"miss":11294,"unknown_input":0,"request_ms":12474}},"new":{"ms":26672,"translate":{"calls":21,"input":25916,"output":2586,"cached":5056,"miss":20860,"unknown_input":0,"request_ms":20664},"review":{"calls":16,"input":18216,"output":901,"cached":4992,"miss":13224,"unknown_input":0,"request_ms":12011}}}];
+function selectRound(round) {return data.filter(row=>!round||row.round===round)}
+function aggregate(rows,build,stage='body') {
+  const result={lines:0,ms:0,calls:0,input:0,output:0,cached:0,miss:0,unknown_input:0,request_ms:0};
+  for (const row of rows) {
+    result.lines+=row.lines;
+    if (stage==='body') result.ms+=row[build].ms;
+    for(const name of stage==='body'?['translate','review']:[stage]) {
+      const s=row[build][name];
+      for(const k of ['calls','input','output','cached','miss','unknown_input','request_ms'])result[k]+=s[k];
+    }
+  }
+  return result
+}
+function hitRate(s) {return s.cached+s.miss ? 100*s.cached/(s.cached+s.miss):null}
+function cost(s,price) {
+  return price ? ((s.miss+s.unknown_input)*price[0]+s.cached*price[1]+s.output*price[2])/1e6 :null
+}
+function per10k(s,n) {return s.lines&&n!=null ? n*10000/s.lines:null}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+const num=(n,d=0)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pct=n=>n==null?'—':num(n,2)+'%';
+const money=(n,d=4)=>n==null||!Number.isFinite(n)?'—':'¥'+num(n,d);
+function duration(ms){
+  if(ms==null)return '—';
+  const sec=Math.round(ms/1000);
+  if(sec>=3600)return Math.floor(sec/3600)+'时'+Math.floor(sec%3600/60)+'分'+sec%60+'秒';
+  if(sec>=60)return Math.floor(sec/60)+'分'+sec%60+'秒';
+  return num(ms/1000,1)+' 秒'
+}
+const shapes={
+  hit:'M21 12a9 9 0 1 1-9-9m5 0v4h4M12 12l8-8M16 12a4 4 0 1 1-4-4',
+  cost:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 8l3 4 3-4m-3 4v5m-3-5h6m-6 3h6',
+  time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2'
+};
+const icon=k=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[k]}"/></svg>`;
+const builds=['old','new'], versions={old:'V0.6.0',new:'V0.6.1'};
+const prices={low:[1,.02,4],high:[2,.04,8],flat:[1,1,4]};
+const inputs=['miss','cached','output'].map(el);
+let round=0, stage='body', price=prices.low;
+function getPrice() {
+  const rates=inputs.map(n=>n.valueAsNumber);
+  price=rates.every(n=>Number.isFinite(n)&&n>=0&&n<=1e100)?rates:null;
+  el('price-error').hidden=!!price;
+  render()
+}
+el('preset').addEventListener('change',e=>{
+  const values=prices[e.target.value];
+  if(values)inputs.forEach((input,i)=>input.value=values[i]);
+  getPrice()
+});
+el('scale').addEventListener('change',()=>chart(selectRound(round)));
+inputs.forEach(input=>input.addEventListener('input',()=>{
+  el('preset').value='custom';getPrice()
+}));
+for(const mode of ['round','stage']){
+  const buttons=document.querySelectorAll('[data-'+mode+']');
+  buttons.forEach(b=>b.addEventListener('click',()=>{
+    buttons.forEach(a=>a.setAttribute('aria-pressed',String(a===b)));
+    if(mode==='round')round=Number(b.dataset.round);
+    else stage=b.dataset.stage;
+    render()
+  }))
+}
+function delta(a,b,points=false) {
+  if(a==null||b==null||(!points&&!a))return '<span class="tag">—</span>';
+  const n=points?b-a:100*(b-a)/a;
+  if(Math.abs(n)<(points?.005:.05))return '<span class="tag">基本持平</span>';
+  const good=points?n>0:n<0;
+  return `<span class="tag ${good?'up':'down'}">${n>0?'+':'−'}${num(Math.abs(n),points?2:1)}${points?' 个百分点':'%'}</span>`
+}
+function overview(rows,old,latest) {
+  const a=hitRate(old), b=hitRate(latest);
+  const ca=per10k(old,cost(old,price)),cb=per10k(latest,cost(latest,price));
+  const ta=per10k(old,old.ms),tb=per10k(latest,latest.ms);
+  const miss=s=>num(per10k(s,s.miss));
+  const size=new Set(rows.map(p=>p.key)).size;
+  const remaining=[10,6,4][round]-rows.length;
+  el('scope').innerHTML=`<span><b>${size}</b> 组语料 · <b>${rows.length}</b> 对完整结果 · 每版 <b>${num(old.lines)}</b> 条${remaining?' · 另有 '+remaining+' 对未纳入':''}</span>`;
+  if(!rows.length) {
+    el('overview').innerHTML='<div class="blank">本轮暂无完整配对，两个版本都完成后才能比较。</div>';
+    return
+  }
+  el('overview').innerHTML=`
+    <article class="metric primary">
+      <div class="metric-title">${icon('hit')}正文 + 校对 · 加权命中率 <small>V0.6.1</small></div>
+      <div class="group"><strong class="value" id="hit">${pct(b)}</strong>${delta(a,b,true)}</div>
+      <p class="baseline">V0.6.0 &nbsp; ${pct(a)}${old.unknown_input||latest.unknown_input?' · 部分明细':''}</p>
+      <div class="target"><i style="width:${b||0}%"></i></div>
+      <div class="hint">实验目标 50%${b==null?' · 缺少明细':b>=50?' · 已达到':' · 尚未达到'}</div>
+    </article>
+    <article class="metric">
+      <div class="metric-title">${icon('cost')}每万条估算费用</div>
+      <div class="group"><strong class="value" id="cost">${money(cb,2)}</strong>${delta(ca,cb)}</div>
+      <p class="baseline">V0.6.0 &nbsp; ${money(ca,2)}</p>
+      <div class="summary-line">每万条未命中输入<b>${miss(old)} → ${miss(latest)}</b></div>
+    </article>
+    <article class="metric">
+      <div class="metric-title">${icon('time')}每万条估算耗时</div>
+      <div class="group"><strong class="value" id="time">${num(tb/60000,1)} 分钟</strong>${delta(ta,tb)}</div>
+      <p class="baseline">V0.6.0 &nbsp; ${num(ta/60000,1)} 分钟</p>
+      <div class="summary-line">实测用时<b>${duration(old.ms)} → ${duration(latest.ms)}</b></div>
+    </article>`
+}
+function chart(rows){
+  const keys=[...new Set(rows.map(d=>d.key))];
+  const scaled=el('scale').checked;
+  const scale=(s,n)=>scaled?per10k(s,n):n;
+  const time=stage==='body'?(scaled?'估算耗时':'实测用时'):'请求耗时';
+  const band=key=>{
+    const part=rows.filter(r=>r.key===key);
+    const pair=builds.map(build=>aggregate(part,build,stage));
+    const [a,b]=pair.map(hitRate);
+    const cells=(label,fn)=>`<div class="num"><small>${label}</small><span>${fn(pair[0])}</span><strong>${fn(pair[1])}</strong></div>`;
+    return `<div class="band cols" data-corpus="${key}">
+      <div class="corpus"><strong>${part[0].label}</strong><span>${num(pair[0].lines)} 条 · ${part.length} 轮</span></div>
+      <div class="tracks">${pair.map((s,i)=>`<div class="pair-values ${i?'latest':''}" aria-label="${versions[builds[i]]} 命中率 ${pct(hitRate(s))}">
+        <div class="track"><i style="width:${hitRate(s)||0}%"></i></div><span>${pct(hitRate(s))}</span></div>`).join('')}</div>
+      <div class="diff">${delta(a,b,true)}</div>
+      ${cells('未命中输入',s=>num(scale(s,s.miss)))}
+      ${cells('估算费用',s=>money(scale(s,cost(s,price)),scaled?2:4))}
+      ${cells(time,s=>num(scale(s,stage==='body'?s.ms:s.request_ms)/(scaled?60000:1000),2)+(scaled?' 分钟':' 秒'))}
+    </div>`
+  };
+  el('chart').innerHTML=rows.length?`<div class="cols chart-header"><span>语料</span><span>缓存命中率</span><span>命中变化</span><span>未命中输入</span><span>估算费用</span><span>${time}</span></div>
+    ${keys.map(band).join('')}
+    <p class="chart-foot hint">${scaled?'以上未命中输入、费用和耗时已按每万条折算。':'未命中输入、费用和耗时为该样本合计。'}${stage==='body'?'命中率轨道中线为 50%。用时含启动、请求、重试和本地处理。':'阶段耗时为所有请求用时之和。并发时请求会重叠，实际等待请看合计。'}</p>`:'<div class="blank">暂无完整配对。</div>'
+}
+function totals(rows,old,latest){
+  const labels=['请求','输入','命中','未命中','输出','总 Token','命中率','估算费用'];
+  const line=(phase,name,build)=>{
+    const s=aggregate(rows,build,phase);
+    const cells=[num(s.calls),num(s.input),num(s.cached),num(s.miss),num(s.output),num(s.input+s.output),pct(hitRate(s)),money(cost(s,price))];
+    return `<div class="numbers ${build==='new'?'latest':''} ${phase==='body'?'all':''}">
+      <span><b>${name}</b><span class="dot ${build==='new'?'latest':''}">${versions[build]}</span></span>
+      ${cells.map((v,i)=>`<span data-label="${labels[i]}">${v}</span>`).join('')}</div>`
+  };
+  if(!rows.length){el('totals').innerHTML='<p class="hint">暂无用量可汇总。</p>';return}
+  const unknown=old.unknown_input+latest.unknown_input;
+  const total=old.input+latest.input+old.output+latest.output;
+  const combined=cost(old,price)+cost(latest,price);
+  el('totals').innerHTML=`<div class="numbers th"><span>阶段与版本</span>${labels.map(s=>'<span>'+s+'</span>').join('')}</div>
+    ${[['translate','正文'],['review','校对'],['body','合计']].map(([key,name])=>builds.map(b=>line(key,name,b)).join('')).join('')}
+    <div class="wrapline"><strong>两版共处理 ${num(2*old.lines)} 条 · ${num(old.calls+latest.calls)} 次请求 · ${num(total)} Token</strong>
+    <span>共用时 ${duration(old.ms+latest.ms)} · 估算 ${price?money(combined):'—'}</span></div>
+    ${unknown?`<p class="sub">V0.6.0 有 ${num(old.unknown_input)} 个输入 Token 缺少缓存明细，V0.6.1 有 ${num(latest.unknown_input)} 个。这些输入只计入用量与费用。</p>`:''}`
+}
+function render(){
+  const rows=selectRound(round),old=aggregate(rows,'old'),latest=aggregate(rows,'new');
+  overview(rows,old,latest);
+  chart(rows);
+  totals(rows,old,latest)
+}
+render();
+</script>
+</body>
+</html>

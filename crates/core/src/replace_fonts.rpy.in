@@ -1,0 +1,28 @@
+init 990 python hide:
+    _selected, _custom, _interface = __DL_FONTS__
+    _pairs = {}
+    for _bold in (False, True):
+        for _face in _selected:
+            _pairs[(_face, _bold, True)] = (_face, _bold, False)
+        if _interface:
+            for _face in _custom:
+                for _italic in (False, True):
+                    _pairs[(_face, _bold, _italic)] = (_interface, _bold, False)
+    _aliases = config.font_replacement_map
+    _old = {k: _aliases[k] for k in _pairs if k in _aliases}
+    def _dl_use_fonts(pairs=_pairs, original=_old):
+        table = config.font_replacement_map
+        if renpy.game.preferences.language is None:
+            table.update(pairs)
+        else:
+            for key, value in pairs.items():
+                if table.get(key) == value:
+                    if key in original:
+                        table[key] = original[key]
+                    else:
+                        table.pop(key, None)
+    # Older engines also notify this list on dynamic language changes.
+    config.change_language_callbacks.append(_dl_use_fonts)
+    for _lang in [None] + list(renpy.known_languages()):
+        config.language_callbacks[_lang].append(_dl_use_fonts)
+    _dl_use_fonts()

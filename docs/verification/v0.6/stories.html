@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>连续故事读本 · DropLingo V0.6</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182f34;--sub:#556a6b;--paper:#fcfbf7;--edge:#dbded6;--accent:#a44423;--bg:#e7f1ef;--brand:#17605c;--rich:#103d41;--wash:#edf0e7;--serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--wrap:1080px;--side:246px}
+body[data-story=ja]{--bg:#f2e9ee;--brand:#804663;--rich:#51283f;--ink:#30252c;--sub:#746269;--edge:#e3dadb;--accent:#92501e;--wash:#f4ece1}
+button,a,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0}
+button,a{border-radius:6px}
+a{text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button:hover,a:hover{color:var(--accent)}
+.bound{max-width:var(--wrap);padding-inline:32px;margin:auto}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:24px}
+.brand{font-size:19px;letter-spacing:-.6px;display:flex;gap:12px;align-items:center;font-weight:700}
+.brand span{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.09em}
+#books{display:flex;gap:5px}
+#books button{padding:7px 14px;font-weight:600;font-size:14px;color:var(--sub)}
+#books [aria-pressed=true]{color:var(--brand);background:var(--bg)}
+.cover{display:flex;align-items:center;position:relative;overflow:hidden;background:var(--rich);color:#fffdf6;border-radius:16px;min-height:228px;padding:34px 38px}
+.cover .caption{position:relative;z-index:1;max-width:68%}
+#folio{display:flex;align-items:center;gap:12px;color:#f5cf92;letter-spacing:.14em;font:600 13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+#folio:before{content:"";width:28px;height:1px;background:currentColor}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:bold}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.3;letter-spacing:.055em;margin:14px 0 10px}
+#deck{color:#fffdf6e8;font-size:15px;line-height:1.8}
+.illustration{position:absolute;bottom:0;right:0;max-width:43%;height:auto}
+body[data-story=en] .film,body[data-story=ja] .light{display:none}
+#tools{position:sticky;top:0;background:var(--paper);z-index:5;border-bottom:1px solid var(--edge)}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
+.pill{display:flex;gap:2px;padding:3px;background:var(--wash);border-radius:9px}
+.pill button{font-size:14px;padding:6px 16px;font-weight:600;color:var(--sub)}
+.pill [aria-pressed=true]{background:var(--brand);color:white}
+#position{font-size:13px;color:var(--sub);display:flex;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
+#where{padding:5px 9px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);font-size:14px;color:var(--ink)}
+#fill{position:absolute;bottom:-1px;height:2px;background:var(--brand);width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:64px;align-items:start}
+aside{grid-column:2;position:sticky;top:92px;font-size:13px;color:var(--sub);margin-top:34px;max-height:calc(100vh - 112px);overflow:auto}
+details{border-radius:12px;border:1px solid var(--edge);padding:16px 17px;background:#fffefa}
+summary{font-size:15px;font-weight:650;color:var(--ink);cursor:pointer}
+details p{margin:9px 0 12px}
+#threads{display:grid;gap:4px}
+.thread{display:flex;gap:5px;align-items:center;padding:9px 0;border-top:1px solid var(--edge)}
+.thread>span{margin-right:auto;color:var(--ink);font-weight:500}
+.thread a{font-size:12px;color:var(--brand);text-decoration:none;border:1px solid var(--edge);padding:2px 5px}
+.thread a:hover{background:var(--bg)}
+.bynote{margin:20px 3px;line-height:1.8}
+.bynote strong{color:var(--ink);display:block;margin-bottom:4px}
+main{grid-row:1;grid-column:1;min-width:0}
+.act{padding-top:32px}
+.act+.act{margin-top:30px;border-top:1px solid var(--edge)}
+.act,.line,#routes{scroll-margin-top:108px}
+h2{font-size:25px;line-height:1.4;display:flex;gap:17px;align-items:center;padding-bottom:15px}
+h2 i{color:var(--brand);font:bold 24px/1.15 Georgia,serif;padding-right:16px;border-right:1px solid var(--edge)}
+.line{margin:16px 0;position:relative;overflow-wrap:anywhere}
+.text{font:19px/1.88 var(--serif);white-space:pre-wrap}
+.spoken{padding-left:18px;border-left:2px solid var(--edge)}
+.speaker,.choice-label{font-size:13px;line-height:1.6;color:var(--brand);font-weight:650;margin-bottom:2px;letter-spacing:.04em}
+.voice2{color:var(--accent)}
+.src{display:block;margin:5px 0 0;color:var(--sub);font:16px/1.65 "Segoe UI","Yu Gothic UI","Microsoft YaHei",sans-serif;white-space:pre-wrap}
+.src[lang=en]{font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.55}
+body[data-mode=read] .src{display:none}
+body[data-mode=both] .line{margin-block:24px}
+.hidden-token{display:none}
+.line.noted{background:var(--wash);outline:6px solid var(--wash);border-radius:5px}
+#routes{margin-top:26px;padding:13px 16px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:14px;border-radius:10px}
+#routes p{font-size:13px;color:var(--brand);font-weight:600}
+#routes .pill{background:var(--paper);flex-shrink:0}
+.choice-label{font-size:12px;letter-spacing:.1em}
+.choice{margin-left:18px;padding-left:18px;border-left:2px solid var(--brand);color:var(--brand)}
+#after{margin-top:28px;display:flex;justify-content:space-between;padding:21px 0 38px;border-top:1px solid var(--edge);color:var(--brand);font-size:14px;font-weight:600}
+footer{margin-bottom:24px;font-size:13px;color:var(--sub);line-height:1.8}
+@media(max-width:920px){.grid{column-gap:32px}.bound{padding-inline:22px}.cover{min-height:195px;padding:28px}.cover .caption{max-width:65%}.illustration{max-width:40%}}
+@media(max-width:800px){.grid{display:flex;flex-direction:column}.grid main,.grid aside{width:100%}aside{position:static;margin-top:18px;max-height:none}.bynote{display:none}.act{padding-top:22px}details{padding:12px 16px}.thread a{padding-inline:10px}.act,.line,#routes{scroll-margin-top:90px}#books button{padding:5px 9px}#deck{font-size:14px}}
+@media(max-width:600px){.bound{padding-inline:16px}header{padding-block:16px;gap:4px}.brand{font-size:17px}.brand span,#counter{display:none}.cover{min-height:184px;padding:21px 20px;border-radius:12px}.cover .caption{max-width:100%}.illustration{opacity:.28;max-width:55%}#folio{font-size:12px}h1{font-size:29px;letter-spacing:.04em}.tools{gap:5px;padding-block:10px}.pill button{padding:6px 9px;font-size:13px}#where{max-width:39vw;font-size:13px;padding:5px}.text{font-size:18px}.spoken{padding-left:13px}.src[lang=en]{font-size:17px}h2{font-size:23px}.line{margin-block:15px}#routes{padding:13px;flex-wrap:wrap;gap:9px}#routes .pill{min-width:150px;flex:1}#routes button{flex:1;white-space:nowrap}}
+@media print{#books,#tools,#after,aside,#routes{display:none}.grid{display:block}.cover{color:black}.illustration{display:none}#deck,#folio{color:inherit}.line{break-inside:avoid}}
+</style>
+<body data-story="en" data-mode="read">
+<div class="bound" id="top">
+<header><div class="brand">DropLingo <span>V0.6　译文读本</span></div>
+<nav id="books" aria-label="选择故事"><button id="story-en">英语篇</button><button id="story-ja">日语篇</button></nav></header>
+<div class="cover">
+<div class="caption"><div id="folio"></div><h1></h1><p id="deck"></p></div>
+<svg class="illustration light" width="430" height="230" viewBox="0 0 430 230" aria-hidden="true">
+<defs><linearGradient id="beam" x2="1" y2="0"><stop stop-color="#ffe0a0" stop-opacity="0"/><stop offset="1" stop-color="#ffe0a0" stop-opacity=".55"/></linearGradient></defs>
+<circle cx="314" cy="113" r="81" fill="#edbe7e"/><path d="M0 14 276 84V97L0 119Z" fill="url(#beam)"/>
+<g fill="#22565a"><path d="M0 172Q82 157 167 168T430 160V230H0Z"/><path fill="#113c40" d="M98 200Q163 161 212 173L256 151 315 154 344 169 430 155V230H88Z"/></g>
+<path d="M261 170 270 105H298L309 170Z" fill="#f8e6be"/><path d="M267 127H302L304 143H265Z" fill="#ce794d"/>
+<g fill="#103c40"><rect x="264" y="99" width="40" height="9"/><path d="M266 80 284 64 302 80Z"/><rect x="271" y="79" width="26" height="20"/><rect x="279" y="153" width="10" height="19"/></g>
+<rect x="275" y="83" width="18" height="13" fill="#fff9cf"/><path stroke="#103c40" stroke-width="2" d="M284 62V55M284 80V99"/>
+<g fill="none" stroke="#b5d4c8" stroke-width="1.3" opacity=".85"><path d="M178 50q8-4 15 1 7-10 18-9M147 74q5-2 11 0 4-7 12-6M108 179h50M72 190h63M143 207h78M193 216h28M342 192h88M322 201h45"/></g>
+</svg>
+<svg class="illustration film" width="430" height="230" viewBox="0 0 430 230" aria-hidden="true">
+<defs><linearGradient id="frame" x2="1" y2="0"><stop stop-color="#ffe1a1" stop-opacity="0"/><stop offset="1" stop-color="#ffe1a1" stop-opacity=".68"/></linearGradient></defs>
+<circle cx="308" cy="110" r="82" fill="#f4c883"/>
+<path d="M0 31 238 123V149L0 216Z" fill="url(#frame)"/>
+<g fill="#51283f"><path d="M232 111 259 120V151L232 160Z"/><rect x="260" y="108" rx="5" width="88" height="56"/>
+<path d="M282 158H325L334 187H273Z"/>
+<circle cx="281" cy="81" r="24"/><circle cx="332" cy="76" r="30"/></g>
+<g fill="none" stroke="#ffe0ad" stroke-width="9" stroke-dasharray="2 12" stroke-linecap="round"><circle cx="281" cy="81" r="13.37"/><circle cx="332" cy="76" r="17.82"/></g>
+<g stroke="#c88f72" fill="none"><path d="M363 75C375 133 366 190 430 183M196 193H427M110 198H136M154 198H310"/><path stroke-width="4" d="M232 185H369"/></g>
+<circle cx="279" cy="128" r="4" fill="#eb775a"/>
+</svg></div></div>
+<div id="tools"><div class="bound tools">
+<div class="pill" role="group" aria-label="阅读方式"><button id="mode-read" aria-pressed="true">中文阅读</button><button id="mode-both" aria-pressed="false">原文对照</button></div>
+<div id="position"><span id="counter"></span><select id="where" aria-label="跳到指定幕"></select></div></div><div id="fill"></div></div>
+<div class="bound grid">
+<aside><details id="clues"><summary>伏笔与回收</summary><p>按线索跳转，核对前后文。</p><div id="threads"></div></details>
+<div class="bynote"><strong>关于这份读本</strong>中译文来自本轮实际模型输出，保留原有措辞、标点和变量。第三幕可切换路线。导读、幕名与核对链接由编辑添加。</div></aside>
+<main><article id="book"></article>
+<nav id="after" aria-label="继续阅读"><a href="#top">回到开头 ↑</a><button id="swap"></button></nav>
+<footer>DropLingo V0.6 · 原创连续故事。中文取自已保存的模型译文，未人工润色。标题、导读、幕名和核对链接仅供阅读。第三幕选项可切换，互斥段落单独显示。全页离线，无需再调用 API。</footer>
+</main></div>
+
+<script>
+'use strict';
+const stories={"en":{"title":"旧频率上的云雀","lang":"英语","mark":"01","deck":"一封盖着海岛邮戳的信，一艘赶在黄昏前出港的旧渡船。","acts":["黄昏前出港","旧频率","通往校园的路","雾中的灯光"],"threads":[["船长与姐姐",6,114],["短鸣与信标",21,101],["电台的呼号",42,94],["那罐果酱",23,109],["一双靴子",7,115]],"rows":[{"line":6,"act":0,"choice":false,"path":"","who":"","src":"Ada is my older sister. At work I have to call her Captain.","zh":"艾达是我姐姐。上班的时候，我得叫她船长。"},{"line":7,"act":0,"choice":false,"path":"","who":"","src":"She says this has nothing to do with the time I glued her boots to the floor.","zh":"她说这跟我把她的靴子粘在地板上那件事没关系。"},{"line":8,"act":0,"choice":false,"path":"","who":"艾达","src":"Morning, Kit. Still got the keys?","zh":"早啊，基特。钥匙还带着吗？"},{"line":9,"act":0,"choice":false,"path":"","who":"基特","src":"Both of them. Is there a reason we're stealing our own boat?","zh":"两把都带着。我们这是有什么理由要偷自己的船吗？"},{"line":10,"act":0,"choice":false,"path":"","who":"艾达","src":"Borrowing. The harbor closes at dusk.","zh":"借。港口黄昏就关了。"},{"line":11,"act":0,"choice":false,"path":"","who":"","src":"A letter lay on the wheel, addressed to the two of us in pencil.","zh":"方向盘上放着一封信，用铅笔写着我们俩的名字。"},{"line":12,"act":0,"choice":false,"path":"","who":"","src":"On the back, a postmark from an island that hadn't had a post office in years.","zh":"背面盖着一个岛上邮戳，而那座岛的邮局已经好多年没有了。"},{"line":13,"act":0,"choice":false,"path":"","who":"基特","src":"Dad's handwriting.","zh":"爸爸的字迹。"},{"line":14,"act":0,"choice":false,"path":"","who":"艾达","src":"And his spelling. Poor old Lightouse Point.","zh":"还有他的拼写。可怜的老灯塔角。"},{"line":15,"act":0,"choice":false,"path":"","who":"","src":"Our father was a postman, not a pilot. He never learned to read a chart.","zh":"我们父亲是邮差，不是飞行员。他从没学会看海图。"},{"line":16,"act":0,"choice":false,"path":"","who":"","src":"He could, however, draw every door on the island from memory.","zh":"不过，岛上每一扇门，他都能凭记忆画出来。"},{"line":17,"act":0,"choice":false,"path":"","who":"基特","src":"How long has this been sitting in your desk?","zh":"这封信在你桌子里放了多久了？"},{"line":18,"act":0,"choice":false,"path":"","who":"艾达","src":"It was delivered this morning.","zh":"今天早上刚送来的。"},{"line":19,"act":0,"choice":false,"path":"","who":"基特","src":"By whom?","zh":"谁送来的？"},{"line":20,"act":0,"choice":false,"path":"","who":"艾达","src":"Someone in a yellow coat. They left a message.","zh":"一个穿黄色外套的人。对方留了话。"},{"line":21,"act":0,"choice":false,"path":"","who":"艾达","src":"If you hear 3 short blasts, do not light the beacon.","zh":"要是听到3声短鸣，别点信标。"},{"line":22,"act":0,"choice":false,"path":"","who":"基特","src":"That's all?","zh":"就这些？"},{"line":23,"act":0,"choice":false,"path":"","who":"艾达","src":"No. They also said you still owe them a jar of jam.","zh":"不。对方还说，你还欠着一罐果酱。"},{"line":24,"act":0,"choice":false,"path":"","who":"","src":"That narrowed it down to half the island.","zh":"这下范围就缩小到半座岛了。"},{"line":28,"act":1,"choice":false,"path":"","who":"","src":"The old ferry took the waves badly. So did I.","zh":"那艘旧渡船经不起浪。我也是。"},{"line":29,"act":1,"choice":false,"path":"","who":"","src":"Ada handed me an enamel mug without looking away from the wheel.","zh":"艾达看都没看就从上衣递给我一只搪瓷杯，眼睛始终盯着方向盘。"},{"line":30,"act":1,"choice":false,"path":"","who":"基特","src":"Coffee?","zh":"咖啡？"},{"line":31,"act":1,"choice":false,"path":"","who":"艾达","src":"Something to be sick into.","zh":"吐用的。"},{"line":32,"act":1,"choice":false,"path":"","who":"","src":"It was a long crossing.","zh":"这趟行程漫长。"},{"line":33,"act":1,"choice":false,"path":"","who":"","src":"By the time we reached the pier, the gulls had gone inland.","zh":"等我们到码头时，海鸥已经飞进内陆了。"},{"line":34,"act":1,"choice":false,"path":"","who":"","src":"The sea had climbed halfway up the steps.","zh":"海水已经涨到台阶一半高了。"},{"line":35,"act":1,"choice":false,"path":"","who":"基特","src":"Where's the post office?","zh":"邮局在哪儿？"},{"line":36,"act":1,"choice":false,"path":"","who":"艾达","src":"Under us. Mind the chimney.","zh":"我们脚下。小心烟囱。"},{"line":37,"act":1,"choice":false,"path":"","who":"","src":"The letter was a map after all. Every door had a name beside it.","zh":"原来这封信就是张地图。每扇门旁边都有个名字。"},{"line":38,"act":1,"choice":false,"path":"","who":"","src":"Where our house should have been, Dad had drawn a tiny bird.","zh":"本该是我们家的地方，爸爸画了一只小鸟。"},{"line":39,"act":1,"choice":false,"path":"","who":"基特","src":"A sparrow?","zh":"麻雀？"},{"line":40,"act":1,"choice":false,"path":"","who":"艾达","src":"Look at the crest, Kit.","zh":"看冠部，基特。"},{"line":41,"act":1,"choice":false,"path":"","who":"","src":"The radio crackled before I could answer.","zh":"我还没来得及回答，无线电就噼啪响了起来。"},{"line":42,"act":1,"choice":false,"path":"","who":"","src":"{i}This is Lark. Is anyone still on the old frequency?{/i}","zh":"{i}这里是云雀。还有人在旧频率上吗？{/i}"},{"line":43,"act":1,"choice":false,"path":"","who":"基特","src":"I thought Lark was Dad's call sign.","zh":"我还以为云雀是爸爸的呼号。"},{"line":44,"act":1,"choice":false,"path":"","who":"艾达","src":"So did I.","zh":"我也是。"},{"line":45,"act":1,"choice":false,"path":"","who":"","src":"{i}The children are in the schoolhouse. The road is gone.{/i}","zh":"{i}孩子们在校舍里。路已经没了。{/i}"},{"line":46,"act":1,"choice":false,"path":"","who":"","src":"Ada reached for the handset, then stopped.","zh":"艾达伸手去拿话筒，又停住了。"},{"line":47,"act":1,"choice":false,"path":"","who":"艾达","src":"That school closed the year you were born.","zh":"那所学校在你出生那年就关了。"},{"line":48,"act":1,"choice":false,"path":"","who":"基特","src":"And the post office shut down before that. What's one more ghost?","zh":"邮局比那还早就关了。再多一个鬼地方又怎样？"},{"line":49,"act":1,"choice":false,"path":"","who":"艾达","src":"The school had a bell. Can you get up there and ring it?","zh":"学校以前有口钟。你能上到那儿把钟敲响吗？"},{"line":53,"act":2,"choice":false,"path":"","who":"","src":"We tied up at the base of the tower.","zh":"我们把船拴在塔脚。"},{"line":54,"act":2,"choice":false,"path":"","who":"","src":"A notice on the rail read {i}For emergency use only{/i}.","zh":"栏杆上的告示写着{i}仅供紧急情况下使用{/i}。"},{"line":55,"act":2,"choice":false,"path":"","who":"基特","src":"Does a haunted radio count?","zh":"闹鬼的无线电算不算紧急情况？"},{"line":56,"act":2,"choice":false,"path":"","who":"艾达","src":"Ask me again when we're dry.","zh":"等咱们身上干爽了再问我。"},{"line":57,"act":2,"choice":false,"path":"","who":"","src":"There were two ways up to the schoolyard.","zh":"上校园有两条路。"},{"line":59,"act":2,"choice":true,"path":"a","who":"","src":"Take the stairs","zh":"走楼梯"},{"line":60,"act":2,"choice":false,"path":"a","who":"","src":"A red ribbon ran from the handrail to a little iron gate.","zh":"一条红丝带从扶手延伸到一扇小铁门。"},{"line":61,"act":2,"choice":false,"path":"a","who":"基特","src":"Someone's been this way.","zh":"有人来过这儿。"},{"line":62,"act":2,"choice":false,"path":"a","who":"","src":"The knot was the sort we used to tie around parcels.","zh":"那个结和我们从前用来捆包裹的一样。"},{"line":63,"act":2,"choice":false,"path":"a","who":"","src":"I undid it. The gate swung open of its own accord.","zh":"我解开了它。铁门自己荡开了。"},{"line":64,"act":2,"choice":false,"path":"a","who":"","src":"Inside, a scrap of paper fluttered against the bricks.","zh":"里面，一小片纸在砖墙边飘动。"},{"line":65,"act":2,"choice":false,"path":"a","who":"","src":"It read {i}Don't let the tide take this one too.{/i}","zh":"上面写着{i}别让潮水把这个也带走了。{/i}"},{"line":66,"act":2,"choice":false,"path":"a","who":"","src":"I put the red ribbon in my pocket.","zh":"我把红丝带放进了口袋。"},{"line":67,"act":2,"choice":true,"path":"b","who":"","src":"Take the tunnel","zh":"走隧道"},{"line":68,"act":2,"choice":false,"path":"b","who":"","src":"A brass seal lay in the mud at the entrance.","zh":"入口的泥地里躺着一枚黄铜印章。"},{"line":69,"act":2,"choice":false,"path":"b","who":"","src":"I wiped it on my sleeve and pressed it into the wet clay.","zh":"我在袖子上擦了擦，把它按进湿黏土里。"},{"line":70,"act":2,"choice":false,"path":"b","who":"","src":"There was the little bird again, this time with a letter in its beak.","zh":"那只小鸟又出现了，这回嘴里衔着一封信。"},{"line":71,"act":2,"choice":false,"path":"b","who":"基特","src":"You got here before me, didn't you?","zh":"你比我先到这儿了，对吧？"},{"line":72,"act":2,"choice":false,"path":"b","who":"","src":"A rat stared back at me from the far end.","zh":"一只老鼠从远处瞪着我。"},{"line":73,"act":2,"choice":false,"path":"b","who":"","src":"There was no point in asking it for directions.","zh":"向它问路也没什么意义。"},{"line":74,"act":2,"choice":false,"path":"b","who":"","src":"I took the brass seal with me.","zh":"我随身带上了那枚黄铜印章。"},{"line":75,"act":2,"choice":false,"path":"","who":"","src":"The schoolyard was full of bicycles.","zh":"校园里停满了自行车。"},{"line":76,"act":2,"choice":false,"path":"","who":"","src":"Every one of them had a paper name tag tied to the seat.","zh":"每辆车的车座上都系着一张纸质名牌。"},{"line":77,"act":2,"choice":false,"path":"","who":"","src":"The nearest read [guest]. The next one read Kit.","zh":"最近的那张写着[guest]。下一张写着基特。"},{"line":78,"act":2,"choice":false,"path":"","who":"","src":"I found Ada's bicycle against the wall, just where she'd left it as a girl.","zh":"我在墙边找到了艾达的自行车，就在她小时候停放的位置。"},{"line":79,"act":2,"choice":false,"path":"","who":"基特","src":"Captain, are you getting this?","zh":"船长，你收到了吗？"},{"line":80,"act":2,"choice":false,"path":"","who":"艾达","src":"Loud and clear. How many children?","zh":"清楚得很。有几个孩子？"},{"line":81,"act":2,"choice":false,"path":"","who":"基特","src":"None that I can see.","zh":"我肉眼看不见。"},{"line":82,"act":2,"choice":false,"path":"","who":"","src":"I pulled the bell rope.","zh":"我拉了拉钟绳。"},{"line":83,"act":2,"choice":false,"path":"","who":"","src":"Instead of a clang, I heard a click.","zh":"没有听到钟声，反而听到了一声咔哒。"},{"line":87,"act":3,"choice":false,"path":"","who":"","src":"Somewhere below me, a tape began to turn.","zh":"在我下方的某个地方，一盘磁带开始转动。"},{"line":88,"act":3,"choice":false,"path":"","who":"","src":"{i}This is Lark. Is anyone still on the old frequency?{/i}\nA pause. The scrape of a chair.","zh":"{i}这里是云雀。旧频率上还有人吗？{/i}\n一阵沉默。椅子挪动的刮擦声。"},{"line":89,"act":3,"choice":false,"path":"","who":"","src":"Then a voice I knew much better.","zh":"接着是一个我熟悉得多的声音。"},{"line":90,"act":3,"choice":false,"path":"","who":"","src":"{i}That's enough, love. The last boat's away. You can stop now.{/i}","zh":"{i}够了，亲爱的。最后一班船已经开走了。你可以停下来了。{/i}"},{"line":91,"act":3,"choice":false,"path":"","who":"基特","src":"That was Dad.","zh":"那是爸爸。"},{"line":92,"act":3,"choice":false,"path":"","who":"艾达","src":"The second voice, yes.","zh":"对，第二个声音。"},{"line":93,"act":3,"choice":false,"path":"","who":"","src":"For the first time in my life I could put a face to the bird on the envelopes.","zh":"我平生第一次，能把信封上那只鸟和一张脸对上号。"},{"line":94,"act":3,"choice":false,"path":"","who":"","src":"Our mother was Lark.","zh":"我们的母亲就是云雀。"},{"line":95,"act":3,"choice":false,"path":"","who":"","src":"She'd spent the night of the flood calling for help until every child was safe.","zh":"洪水那一夜，她一直在呼叫求援，直到每个孩子都安全。"},{"line":96,"act":3,"choice":false,"path":"","who":"","src":"Even the two who had slept through the whole thing.","zh":"连那两个从头到尾都睡着了的也不例外。"},{"line":97,"act":3,"choice":false,"path":"","who":"基特","src":"Why send us back here now?","zh":"为什么现在又把我们送回来？"},{"line":98,"act":3,"choice":false,"path":"","who":"","src":"The foghorn answered. One short blast. Another. Then a third.","zh":"雾号回应了。一声短鸣。又一声。然后第三声。"},{"line":99,"act":3,"choice":false,"path":"","who":"","src":"My hand was already on the beacon switch.","zh":"我的手已经按在信号灯开关上了。"},{"line":100,"act":3,"choice":false,"path":"","who":"艾达","src":"Kit. Remember the message.","zh":"基特，记得那条消息。"},{"line":101,"act":3,"choice":false,"path":"","who":"","src":"The beacon stayed dark.","zh":"信号灯没有亮。"},{"line":102,"act":3,"choice":false,"path":"","who":"","src":"A row of little lights appeared on the water. Not boats. Windows.","zh":"水面上出现了一排小小的灯光。不是船。是窗户。"},{"line":103,"act":3,"choice":false,"path":"","who":"","src":"For a moment the whole village shone beneath us.","zh":"有那么一会儿，整个村子都在我们下方亮了起来。"},{"line":104,"act":3,"choice":false,"path":"","who":"","src":"A woman in a yellow coat stood on the pier, holding a flashlight to a sheet of glass.","zh":"一个穿黄色外套的女人站在码头上，举着手电筒照着一块玻璃。"},{"line":105,"act":3,"choice":false,"path":"","who":"艾达","src":"You can come down now. She's got the projector working.","zh":"现在可以下来了。她让投影仪能用了。"},{"line":106,"act":3,"choice":false,"path":"","who":"基特","src":"Was this your idea?","zh":"这是你的主意？"},{"line":107,"act":3,"choice":false,"path":"","who":"艾达","src":"Hers. Dad did the drawings before he died.","zh":"是她的。图是爸爸去世前画的。"},{"line":108,"act":3,"choice":false,"path":"","who":"","src":"I ran all the way down to the pier.","zh":"我一路跑到码头。"},{"line":109,"act":3,"choice":false,"path":"","who":"基特","src":"Mum, about that jam...","zh":"妈，那罐果酱的事……"},{"line":110,"act":3,"choice":false,"path":"","who":"","src":"She held out an empty jar. I took it in both hands.","zh":"她递给我一个空罐子。我用双手接住了。"},{"line":111,"act":3,"choice":false,"path":"","who":"","src":"On the way home Ada let me steer.","zh":"回家的路上，艾达让我掌舵。"},{"line":112,"act":3,"choice":false,"path":"","who":"基特","src":"Captain?","zh":"船长？"},{"line":113,"act":3,"choice":false,"path":"","who":"艾达","src":"We're off duty.","zh":"我们下班了。"},{"line":114,"act":3,"choice":false,"path":"","who":"","src":"Just like that, she was my big sister again.","zh":"就这么一下子，她又变回我姐姐了。"},{"line":115,"act":3,"choice":false,"path":"","who":"基特","src":"Ada, do you think she knows what we did to those boots?","zh":"艾达，你觉得她知道我们把那双靴子怎么样了吗？"},{"line":116,"act":3,"choice":false,"path":"","who":"艾达","src":"We?","zh":"我们？"},{"line":117,"act":3,"choice":false,"path":"","who":"","src":"For the rest of the crossing I kept my eyes on the horizon.","zh":"剩下的航程里，我一直盯着地平线。"}]},"ja":{"title":"最后一场电影","lang":"日语","mark":"02","deck":"十年后，澪凭一张没有邮票的明信片，回到站前的旧电影院。","acts":["迟来的明信片","最后一排","开演之前","片尾字幕"],"threads":[["姐弟的称呼",6,91],["父亲的工作",19,94],["放映室的约定",22,102],["星期六的母亲",29,96],["欠下的冰淇淋",43,108]],"rows":[{"line":6,"act":0,"choice":false,"path":"","who":"","src":"弟の律から、十年ぶりに葉書が届いた。","zh":"弟弟律时隔十年寄来了明信片。"},{"line":7,"act":0,"choice":false,"path":"","who":"","src":"宛名は「澪様」。ずいぶん他人行儀だ。","zh":"收件人是「澪样」。真够见外的。"},{"line":8,"act":0,"choice":false,"path":"","who":"","src":"裏には映画の題名と、今夜の上映時刻しか書いてなかった。","zh":"背面只写了电影名字和今晚的放映时间。"},{"line":9,"act":0,"choice":false,"path":"","who":"","src":"切手の代わりに、古い入場券が貼ってある。","zh":"代替邮票贴着的，是一张旧入场券。"},{"line":10,"act":0,"choice":false,"path":"","who":"","src":"仕方ないから、駅前の映画館まで文句を言いに行った。","zh":"没办法，只好跑到站前的电影院去抱怨。"},{"line":11,"act":0,"choice":false,"path":"","who":"律","src":"あ、お客さん。もう閉館ですよ。","zh":"啊，是客人啊。已经闭馆了哦。"},{"line":12,"act":0,"choice":false,"path":"","who":"澪","src":"呼びつけておいて、それはないでしょう。","zh":"把人叫来了，现在说这个也太不像话了吧。"},{"line":13,"act":0,"choice":false,"path":"","who":"律","src":"なんだ、澪さんか。","zh":"什么嘛，是澪さん啊。"},{"line":14,"act":0,"choice":false,"path":"","who":"澪","src":"いつから私を名前で呼ぶようになったの？","zh":"你什么时候开始直呼我名字的？"},{"line":15,"act":0,"choice":false,"path":"","who":"律","src":"受付では皆さん平等に、って教わったから。","zh":"因为我在接待处学到，对大家都要一视同仁。"},{"line":16,"act":0,"choice":false,"path":"","who":"","src":"律は笑いもせずに、もぎり台の下から小さな缶を出した。","zh":"律没有笑，从检票台下面拿出一个小铁罐。"},{"line":17,"act":0,"choice":false,"path":"","who":"","src":"蓋に、父の字で「最終回」とある。","zh":"盖子上有父亲的字迹：「最终场」。"},{"line":18,"act":0,"choice":false,"path":"","who":"澪","src":"これ、お父さんの映画？","zh":"这个，是父亲的电影？"},{"line":19,"act":0,"choice":false,"path":"","who":"律","src":"またそれ。父は監督じゃないよ。","zh":"又来了。父亲又不是导演。"},{"line":20,"act":0,"choice":false,"path":"","who":"澪","src":"録音係だったんでしょ。覚えてるわよ。","zh":"是录音师吧。我记得。"},{"line":21,"act":0,"choice":false,"path":"","who":"律","src":"じゃ、映写室の約束も覚えてる？","zh":"那，放映室的约定你也记得？"},{"line":22,"act":0,"choice":false,"path":"","who":"澪","src":"赤いランプが消えるまで、絶対に扉を開けないこと。","zh":"红灯熄灭之前，绝对不许开门。"},{"line":23,"act":0,"choice":false,"path":"","who":"","src":"律がようやく笑った。","zh":"律终于笑了。"},{"line":27,"act":1,"choice":false,"path":"","who":"","src":"昔は土曜日になると、母がここへ連れてきてくれた。","zh":"以前每到星期六，母亲就会带我来这里。"},{"line":28,"act":1,"choice":false,"path":"","who":"","src":"私たちが座るのはいつも一番後ろの席。","zh":"我们总是坐在最后一排的座位。"},{"line":29,"act":1,"choice":false,"path":"","who":"","src":"映画が終わる頃には母の姿はなく、父が迎えに来た。","zh":"电影快结束时，母亲已经不见了，来接我的是父亲。"},{"line":30,"act":1,"choice":false,"path":"","who":"","src":"どこで何をしていたのか、聞いたことはなかった。","zh":"她从没说过自己去了哪里、做了些什么，我也从没问过。"},{"line":31,"act":1,"choice":false,"path":"","who":"律","src":"その缶、開けてみて。","zh":"打开那个罐子试试。"},{"line":32,"act":1,"choice":false,"path":"","who":"","src":"中に入っていたのは、フィルムじゃなくて鍵だった。","zh":"里面装的不是胶片，而是钥匙。"},{"line":33,"act":1,"choice":false,"path":"","who":"澪","src":"一本だけ？","zh":"只有一把？"},{"line":34,"act":1,"choice":false,"path":"","who":"律","src":"二本あっても、扉は一つだよ。","zh":"就算有两把，门也只有一扇啊。"},{"line":35,"act":1,"choice":false,"path":"","who":"","src":"入口のポスターには、見覚えのある横顔が印刷されていた。","zh":"入口的海报上印着一张似曾相识的侧脸。"},{"line":36,"act":1,"choice":false,"path":"","who":"","src":"「出演　[guest]商店街の皆さん」","zh":"“出演　[guest]商店街的各位”"},{"line":37,"act":1,"choice":false,"path":"","who":"澪","src":"この子、律に似てない？","zh":"这孩子，是不是有点像律？"},{"line":38,"act":1,"choice":false,"path":"","who":"律","src":"よく見なよ。右の膝、絆創膏が貼ってあるだろ。","zh":"仔细看。右边的膝盖上贴着创可贴吧。"},{"line":39,"act":1,"choice":false,"path":"","who":"","src":"私だ。自転車の練習をして、側溝に落ちた夏の。","zh":"那是我。练习骑自行车，掉进排水沟的那个夏天。"},{"line":40,"act":1,"choice":false,"path":"","who":"澪","src":"撮ってたなら助けてくれればよかったのに。","zh":"既然你拍了，那时候帮帮我不就好了。"},{"line":41,"act":1,"choice":false,"path":"","who":"律","src":"助けたよ。僕が。","zh":"帮了啊。我帮的。"},{"line":42,"act":1,"choice":false,"path":"","who":"澪","src":"そうだっけ。","zh":"是吗？"},{"line":43,"act":1,"choice":false,"path":"","who":"律","src":"そのお礼に、アイスを買ってくれるって話だった。","zh":"作为感谢，说好要给我买冰淇淋的。"},{"line":44,"act":1,"choice":false,"path":"","who":"","src":"何を忘れても、そういうことだけは忘れない。","zh":"别的什么都可以忘，这种事倒是从来不会忘。"},{"line":45,"act":1,"choice":false,"path":"","who":"","src":"ふと、天井の向こうで何かが転がる音がした。","zh":"忽然，头顶上方传来什么东西滚动的声音。"},{"line":49,"act":2,"choice":false,"path":"","who":"澪","src":"上に誰かいるの？","zh":"上面有人吗？"},{"line":50,"act":2,"choice":false,"path":"","who":"律","src":"さあ。音だけじゃ、上か下かも分からないよ。","zh":"谁知道呢。光听声音，连是上面还是下面都分不清。"},{"line":51,"act":2,"choice":false,"path":"","who":"","src":"律は切符を2枚ちぎって、私の手に載せた。","zh":"律撕下2张票，放在我手上。"},{"line":52,"act":2,"choice":false,"path":"","who":"律","src":"開演まで、もう少しあるから。","zh":"离开演还有一会儿呢。"},{"line":54,"act":2,"choice":true,"path":"a","who":"","src":"屋上へ行く","zh":"去屋顶"},{"line":55,"act":2,"choice":false,"path":"a","who":"","src":"物干し竿に青い傘が一本、逆さにぶら下がっていた。","zh":"晾衣杆上倒挂着一把蓝伞。"},{"line":56,"act":2,"choice":false,"path":"a","who":"","src":"骨の間から、丸いガラス玉が落ちてきた。","zh":"一颗圆溜溜的玻璃珠从伞骨间落了下来。"},{"line":57,"act":2,"choice":false,"path":"a","who":"","src":"こん、と鳴って、排水口の手前で止まった。","zh":"咚地一声响，停在排水口前。"},{"line":58,"act":2,"choice":false,"path":"a","who":"澪","src":"さっきの音、これか。","zh":"刚才的声音，就是这个啊。"},{"line":59,"act":2,"choice":false,"path":"a","who":"","src":"柄に油性ペンで私の名前が書いてある。","zh":"伞柄上用油性笔写着我的名字。"},{"line":60,"act":2,"choice":false,"path":"a","who":"","src":"澪の「澪」が、雨の字だけやたらと大きい。","zh":"澪的“澪”字里，只有雨字头大得格外显眼。"},{"line":61,"act":2,"choice":false,"path":"a","who":"","src":"青い傘を畳んで、階段を下りた。","zh":"我把蓝伞收起来，下了楼梯。"},{"line":62,"act":2,"choice":true,"path":"b","who":"","src":"地下へ行く","zh":"去地下"},{"line":63,"act":2,"choice":false,"path":"b","who":"","src":"古い客席が積まれた部屋で、白い手袋を見つけた。","zh":"在堆满旧座椅的房间里，发现了一副白色手套。"},{"line":64,"act":2,"choice":false,"path":"b","who":"","src":"指先に小さな穴が開いている。","zh":"指尖上破了个小洞。"},{"line":65,"act":2,"choice":false,"path":"b","who":"澪","src":"これじゃ、指紋がついちゃうよ。","zh":"这样不就沾上指纹了。"},{"line":66,"act":2,"choice":false,"path":"b","who":"","src":"箱の底で、空のリールが一つ転がった。","zh":"箱底滚着一个空胶片盘。"},{"line":67,"act":2,"choice":false,"path":"b","who":"","src":"床が傾いているらしい。","zh":"地板好像是倾斜的。"},{"line":68,"act":2,"choice":false,"path":"b","who":"","src":"壁際まで転がるのを見届けてから、私は腰を上げた。","zh":"看着它一直滚到墙边，我才站起身来。"},{"line":69,"act":2,"choice":false,"path":"b","who":"","src":"白い手袋は受付に届けることにした。","zh":"我决定把白色手套送到前台去。"},{"line":70,"act":2,"choice":false,"path":"","who":"","src":"客席に戻ると、非常灯以外の明かりが消えていた。","zh":"回到观众席一看，除了应急灯，其他灯都熄了。"},{"line":71,"act":2,"choice":false,"path":"","who":"","src":"一番後ろの席だけ、きれいに埃が払ってある。","zh":"只有最后一排的座位，灰尘被干干净净地拂去了。"},{"line":72,"act":2,"choice":false,"path":"","who":"澪","src":"もう一人のお客さんは？","zh":"另一位客人呢？"},{"line":73,"act":2,"choice":false,"path":"","who":"律","src":"遅れて来るんだって。","zh":"说是会晚点到。"},{"line":74,"act":2,"choice":false,"path":"","who":"","src":"律が通路を駆けていく。","zh":"律沿着通道跑了过去。"},{"line":75,"act":2,"choice":false,"path":"","who":"","src":"その背中が消えるのと同時に、映写室の小窓が光った。","zh":"就在那道背影消失的同时，放映室的小窗亮了起来。"},{"line":79,"act":3,"choice":false,"path":"","who":"","src":"スクリーンに、まだ舗装されていない駅前の道が映った。","zh":"银幕上，映出了尚未铺好路的站前街道。"},{"line":80,"act":3,"choice":false,"path":"","who":"","src":"小さな私が、補助輪の外れた自転車を押している。","zh":"小小的我正推着一辆已经拆了辅助轮的自行车。"},{"line":81,"act":3,"choice":false,"path":"","who":"","src":"その後ろから、もっと小さな男の子が走ってきた。","zh":"这时，一个更小的男孩从后面跑了过来。"},{"line":82,"act":3,"choice":false,"path":"","who":"","src":"「姉ちゃん、そこ、溝！」","zh":"「姐姐，那里有沟！」"},{"line":83,"act":3,"choice":false,"path":"","who":"","src":"客席のどこかで、誰かが吹き出した。","zh":"观众席的某处，有人噗嗤笑了出来。"},{"line":84,"act":3,"choice":false,"path":"","who":"","src":"映像がぶれて、地面ばかりになった。","zh":"画面晃了一下，只剩满地。"},{"line":85,"act":3,"choice":false,"path":"","who":"","src":"画面は真っ暗なのに、音だけが続いている。","zh":"画面一片漆黑，却只有声音还在继续。"},{"line":86,"act":3,"choice":false,"path":"","who":"","src":"{i}澪、泣かなくていいよ。もう一回、頭からやろう。{/i}","zh":"{i}澪，不用哭。再来一次，从头开始吧。{/i}"},{"line":87,"act":3,"choice":false,"path":"","who":"","src":"低くて、少しかすれた声。","zh":"低沉、略带沙哑的声音。"},{"line":88,"act":3,"choice":false,"path":"","who":"","src":"ずっと父がそう言ってくれたんだと思っていた。","zh":"我一直以为，这句话一直是父亲说的。"},{"line":89,"act":3,"choice":false,"path":"","who":"","src":"でも、父の声じゃなかった。","zh":"可那不是父亲的声音。"},{"line":90,"act":3,"choice":false,"path":"","who":"","src":"今も入口のところで、同じ声がしている。","zh":"现在在入口处，也响着同样的声音。"},{"line":91,"act":3,"choice":false,"path":"","who":"律","src":"姉ちゃん、おかえり。","zh":"姐姐，欢迎回来。"},{"line":92,"act":3,"choice":false,"path":"","who":"澪","src":"……遅いよ、律。","zh":"……太慢了，律。"},{"line":93,"act":3,"choice":false,"path":"","who":"律","src":"お互い様だろ。","zh":"彼此彼此吧。"},{"line":94,"act":3,"choice":false,"path":"","who":"","src":"エンドロールに、父の名前が出た。録音の欄だ。","zh":"片尾字幕里出现了父亲的名字。在录音那一栏。"},{"line":95,"act":3,"choice":false,"path":"","who":"","src":"その次に出た名前を見て、私はようやく気がついた。","zh":"看到下一个出现的名字，我才总算察觉。"},{"line":96,"act":3,"choice":false,"path":"","who":"","src":"土曜日、映写室の小窓から手を振ってくれた、あの映写技師は、母だった。","zh":"周六从放映室的小窗朝我挥手的那位放映技师，原来是妈妈。"},{"line":97,"act":3,"choice":false,"path":"","who":"澪","src":"じゃあ、今日は誰が回してるの？","zh":"那今天是誰在放？"},{"line":98,"act":3,"choice":false,"path":"","who":"","src":"弟が黙って後ろを指さした。","zh":"弟弟默默地指了指身后。"},{"line":99,"act":3,"choice":false,"path":"","who":"","src":"赤いランプがまだ点いている。","zh":"红色指示灯还亮着。"},{"line":100,"act":3,"choice":false,"path":"","who":"","src":"ノブにかけた手を、そっと離した。","zh":"我轻轻松开了搭在门把手上的手。"},{"line":101,"act":3,"choice":false,"path":"","who":"","src":"長い長いフィルムの端が、からからと音を立てて止まった。","zh":"长长胶片的一端发出咔嗒咔嗒的声响，停了下来。"},{"line":102,"act":3,"choice":false,"path":"","who":"","src":"ランプが消えた。","zh":"灯熄了。"},{"line":103,"act":3,"choice":false,"path":"","who":"","src":"扉を開けるより早く、向こうから声がした。","zh":"还没等打开门，对面就传来了声音。"},{"line":104,"act":3,"choice":false,"path":"","who":"","src":"「澪、今日は最後まで起きてたのね」","zh":"“澪，你今天也坚持到最后了呢。”"},{"line":105,"act":3,"choice":false,"path":"","who":"","src":"昔と同じ、少し得意そうな顔だった。","zh":"那表情和从前一样，带着点得意。"},{"line":106,"act":3,"choice":false,"path":"","who":"澪","src":"お母さん、もう一回、頭からやろうよ。","zh":"妈妈，再从开头放一次吧。"},{"line":107,"act":3,"choice":false,"path":"","who":"","src":"後ろで律が小さく咳払いをした。","zh":"身后的律轻轻咳了一声。"},{"line":108,"act":3,"choice":false,"path":"","who":"律","src":"その前に、十年分の利子がついたアイスの話をしようか。","zh":"在那之前，先聊聊那份加了十年利息的冰淇淋吧。"},{"line":109,"act":3,"choice":false,"path":"","who":"","src":"私は財布を開けた。","zh":"我打开了钱包。"},{"line":110,"act":3,"choice":false,"path":"","who":"","src":"どうやら、もう一度くらいは帰ってこないといけないらしい。","zh":"看来，我还得再回来一趟。"}]}};
+const byId=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const mark=(id,active)=>byId(id).setAttribute('aria-pressed',String(active));
+const branches={en:'a',ja:'a'};
+let story='en', actNodes=[], mode='read';
+byId('clues').open=window.innerWidth>800;
+function format(node,txt){
+ let emphasis=node;
+ for(const part of txt.split(/(\{\/?i\})/g)){
+   if(part==='{i}'){
+     node.append(el('span','hidden-token',part));emphasis=el('em');node.append(emphasis);
+   }else if(part==='{/i}'){
+     emphasis=node;node.append(el('span','hidden-token',part));
+   }else emphasis.append(document.createTextNode(part));
+ }
+ return node;
+}
+function jump(id,remember=true){
+ const node=byId(id);
+ if(!node)return;
+ document.querySelector('.line.noted')?.classList.remove('noted');
+ if(node.classList.contains('line'))node.classList.add('noted');
+ node.scrollIntoView({block:'start'});
+ if(remember){
+   try {history.replaceState(null,'','#'+[story,branches[story],mode,id].join('-'));}
+   catch(e){location.hash=[story,branches[story],mode,id].join('-');}
+ }
+ track();
+}
+function switchMode(next){
+ const top=byId('tools').getBoundingClientRect().bottom;
+ const anchor=Array.from(document.querySelectorAll('.line')).find(n=>n.getBoundingClientRect().bottom>top);
+ const y=anchor?.getBoundingClientRect().top;
+ mode=next;document.body.dataset.mode=mode;
+ for(const k of ['read','both'])mark('mode-'+k,k===next);
+ if(anchor&&window.scrollY>0&&byId('tools').getBoundingClientRect().top<=1)window.scrollBy(0,anchor.getBoundingClientRect().top-y);
+ track();
+}
+function routeControls(){
+ const wrapper=el('div');wrapper.id='routes';
+ const group=el('div','pill');group.setAttribute('role','group');group.setAttribute('aria-label','选择第三幕路线');
+ for(const row of stories[story].rows.filter(r=>r.choice)){
+  const btn=el('button',null,row.zh);btn.id='route-'+row.path;
+  btn.setAttribute('aria-pressed',String(branches[story]===row.path));
+  btn.onclick=()=>{branches[story]=row.path;render();jump('routes');byId(btn.id).focus({preventScroll:true});};
+  group.append(btn);
+ }
+ wrapper.append(el('p',null,'切换支线'),group);
+ return wrapper;
+}
+function render(){
+ document.body.dataset.story=story;
+ mark('story-en',story==='en');mark('story-ja',story==='ja');
+ const item=stories[story],visible=item.rows.filter(r=>!r.path||r.path===branches[story]);
+ byId('folio').textContent=item.mark+'　/　'+item.lang+'译简中';
+ document.querySelector('h1').textContent=item.title;
+ byId('deck').textContent=item.deck;
+ byId('counter').textContent='本路线 '+visible.length+' 条';
+ byId('swap').textContent='下一篇 · '+stories[story==='en'?'ja':'en'].title+' →';
+ const book=byId('book'),menu=byId('where');book.replaceChildren();menu.replaceChildren();
+ actNodes=item.acts.map((title,i)=>{
+   const sect=el('section','act');sect.id='act'+i;
+   const heading=el('h2'),num='0'+(i+1);
+   heading.append(el('i',null,num),document.createTextNode(title));sect.append(heading);book.append(sect);
+   const opt=el('option',null,num+'　'+title);opt.value=sect.id;menu.append(opt);return sect;
+ });
+ const speakers=[...new Set(item.rows.map(r=>r.who).filter(Boolean))];
+ for(const r of visible){
+   const parent=actNodes[r.act];
+   if(r.choice)parent.append(routeControls());
+   const entry=el('div','line'+(r.choice?' choice':r.who?' spoken':''));
+   entry.id='L'+r.line;entry.dataset.line=String(r.line);
+   if(r.choice)entry.append(el('div','choice-label','已选回答'));
+   if(r.who)entry.append(el('div','speaker'+(r.who===speakers[1]?' voice2':''),r.who));
+   const translation=format(el('div','zh text'),r.zh),original=format(el('div','src'),r.src);
+   original.lang=story;
+   entry.append(translation,original);parent.append(entry);
+ }
+ byId('threads').replaceChildren();
+ for(const [label,first,last] of item.threads){
+   const row=el('div','thread');row.append(el('span',null,label));
+   for (const [line,text] of [[first,'伏笔'],[last,'回收']]){
+     const anchor=el('a',null,text);
+     anchor.href='#L'+line;anchor.setAttribute('aria-label',label+' · '+text);
+     anchor.onclick=ev=>{ev.preventDefault();jump('L'+line);};
+     row.append(anchor);
+   }
+   byId('threads').append(row);
+ }
+}
+function book(next){story=next;render();jump('top');}
+function track(){
+ if(!actNodes.length)return;
+ let i=0;
+ for(const [idx,a] of actNodes.entries())if(a.getBoundingClientRect().top<=122)i=idx;
+ byId('where').selectedIndex=i;
+ const max=document.documentElement.scrollHeight-innerHeight;
+ byId('fill').style.width=Math.min(100,Math.max(0,100*scrollY/Math.max(max,1)))+'%';
+}
+for(const l of ['en','ja'])byId('story-'+l).onclick=()=>book(l);
+for(const m of ['read','both'])byId('mode-'+m).onclick=()=>switchMode(m);
+byId('where').onchange=e=>jump(e.target.value);
+byId('swap').onclick=()=>book(story==='en'?'ja':'en');
+document.querySelector('#after a').onclick=e=>{e.preventDefault();jump('top');};
+const match=/^#(en|ja)-(a|b)-(read|both)-(top|routes|act[0-3]|L\d+)$/.exec(location.hash);
+if(match){story=match[1];branches[story]=match[2];mode=match[3];}
+render();switchMode(mode);
+if(match)jump(match[4],false);
+window.addEventListener('scroll',track,{passive:true});window.addEventListener('resize',track);
+</script></body></html>

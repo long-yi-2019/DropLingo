@@ -1,0 +1,9 @@
+[package]
+name = "droplingo"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+droplingo-core.workspace = true
+droplingo-model = { path = "../../crates/model" }
+serde_json.workspace = true

@@ -1,0 +1,480 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import { bridge, type Bridge, type Game, type Task } from './bridge'
+import App from './App'
+import { initialOptions } from './Modes'
+
+const estimate = { requests: 8, tokens: 2300000, input: 2000000, output: 300000, seconds: 7200, problem: '' }
+const estimates = { fast: estimate, quality: { ...estimate, requests: 17 }, expert: { ...estimate, requests: 10 } }
+const game: Game = {
+  name: 'NightTrain', path: 'D:\\游戏\\NightTrain', count: 48, installed: false, warnings: [],
+  compatibility: {
+    level: 'ok', engine: '8.6.2', version: '1.2', title: '夜行列车', canLaunch: true,
+    occurrences: 64, unique: 48, excluded: [], estimates,
+    checks: [
+      { level: 'ok', label: '游戏结构', detail: '12 个源脚本' },
+      { level: 'warning', label: '已有汉化', detail: '发现语言目录，请在原始语言下使用。' },
+    ],
+  },
+}
+const installed = { ...game, installed: true }
+const warning: Game = { ...game, compatibility: {
+  ...game.compatibility!, level: 'warning', unique: 50, excluded: ['Outside', 'Inside'],
+  checks: [...game.compatibility!.checks, { level: 'warning', label: '默认语言表', detail: '已排除 2 个冲突键' }],
+} }
+const configured = async () => ({ configured: true, hasKey: true, rememberKey: false, baseUrl: 'mock', model: 'mock',
+  policy: { inputPrice: 1, outputPrice: 4, cachedPrice: .01, costLimit: 0, tokenLimit: 0 } })
+const metadata = { gameName: '夜行列车', gameVersion: '1.1', author: '甲', patchVersion: '2.2' }
+const path = 'D:/夜行列车.DLPATCH'
+const partial = { metadata, status: 'partial' as const, matched: 43, total: 48, translations: 46, terms: 17, digest: 'reviewed' }
+const expert: Task = {
+  options: initialOptions('expert'), done: 43, total: 48, flagged: 0, installed: false, compatible: true,
+  sourceMatches: true, promptMatches: true, promptVersion: '0.8',
+}
+const backups = [
+  { id: 'recent', created: 1700000500, compatible: true, count: 43 },
+  { id: 'older', created: 1700000000, compatible: false, count: 11 },
+]
+const patch = { count: 43, canComplete: true, backups }
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const settings = {
+  dialogue: { font: 'auto', scale: 90 }, name: { font: 'bundled', scale: 115 },
+  choice: { font: 'auto', scale: 95 }, interface: { font: 'original', scale: 100 },
+}
+const fonts = [
+  { font: 'bundled', name: '内置黑体', source: 'bundled', chinese: true },
+  { font: 'original', name: '游戏原字体', source: 'original', chinese: false },
+  { font: 'D:/font.ttf', name: '宋体', source: 'system', chinese: true },
+  { font: 'D:/other.ttf', name: '黑体', source: 'system', chinese: true },
+]
+const local = { font: 'D:/Chinese.ttc', name: '楷体', source: 'custom', chinese: true }
+
+function mount(changes: Partial<Bridge> = {}) {
+  let onDrop!: (path: string) => void
+  const translate = vi.fn()
+  const analyze = vi.fn()
+  const api: Bridge = {
+    ...bridge,
+    getSettings: async () => ({ configured: false, hasKey: false, rememberKey: false, baseUrl: '', model: '' }),
+    onDrop: async listen => { onDrop = listen; return () => {} },
+    scan: async () => game,
+    chooseGame: async () => game.path,
+    choosePatch: async () => path,
+    inspectPackage: async () => metadata,
+    previewPackage: async () => partial,
+    patchState: async () => patch,
+    fontState: async () => ({ settings, fonts }),
+    memorySources: async () => [],
+    rows: async () => ({ total: 0, rows: [] }),
+    scenes: async () => [],
+    translate, analyze,
+    ...changes,
+  }
+  render(<App api={api} />)
+  return { user: userEvent.setup(), drop: (src = game.path) => act(async () => onDrop(src)), translate, analyze }
+}
+
+it('refreshes compatibility with the latest offline lookup report on an imported patch', async () => {
+  const translationState = {
+    sites: 4, lookup: 3, raw: 1, mixed: 0, unknown: 0, checked: true,
+    covered: 3, ineffective: 1, missing: 0, unverified: 0, repairable: 1, repaired: 0, examples: [],
+  }
+  const checks = {
+    total: 48, missingKeys: 0, supplemental: 0, uncertain: 0, fallbacks: 0, uncheckedFonts: 0,
+    note: '', playback: null, unmatched: 0, ticket: '', repairable: 0, translationState,
+  }
+  const repairLookups = vi.fn().mockResolvedValue({
+    ...checks, translationState: { ...translationState, repairable: 0, repaired: 1, ineffective: 0, covered: 4 },
+  })
+  const { user, drop } = mount({
+    scan: async () => ({ ...installed, compatibility: { ...installed.compatibility!, translationState } }),
+    inspectIntegrity: vi.fn().mockResolvedValueOnce(checks).mockRejectedValueOnce(new Error('补丁已更换。')), repairLookups,
+  })
+  await drop()
+  await user.click(button('完整性检查'))
+  await user.click(button('开始检查'))
+  await user.click(button('自动修复并复测'))
+  await user.click(button('确认修复 1 处'))
+  expect(repairLookups).toHaveBeenCalledWith(null)
+  await user.click(button('关闭'))
+  await user.click(button('兼容性详情'))
+  const report = screen.getByRole('region', { name: '翻译状态分析' })
+  expect(report).toHaveTextContent('已匹配译文 4')
+  expect(report).toHaveTextContent('已修复 1 处')
+  expect(report).not.toHaveTextContent('可自动修复 1 处')
+  await user.click(button('关闭'))
+  await user.click(button(/完整性检查/))
+  await user.click(button('重新检查'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('补丁已更换。')
+  await user.click(button('关闭'))
+  await user.click(button('兼容性详情'))
+  expect(screen.getByRole('dialog')).not.toHaveTextContent(/可自动修复|已修复/)
+})
+
+it('summarizes the automatic checks, hides conflict text until requested and estimates the selected default mode without discounts', async () => {
+  const { user, drop, analyze, translate } = mount({ scan: async () => warning, getSettings: configured })
+  await drop()
+  expect(button('兼容性详情')).toHaveTextContent('预检有提示')
+  const estimate = screen.getByRole('region', { name: '整作估算' })
+  expect(estimate).toHaveTextContent(/默认.*8 次请求.*2,300,000 Token.*2 小时.*¥3.20/)
+  await user.click(button('质量'))
+  expect(estimate).toHaveTextContent('17 次请求')
+  await user.click(button('兼容性详情'))
+  const report = screen.getByRole('dialog')
+  expect(report).toHaveTextContent(/64 处.*50 条.*48 条/)
+  expect(report).toHaveTextContent(/不计缓存折扣/)
+  expect(within(report).queryByText('Outside')).toBeNull()
+  await user.click(within(report).getByText(/查看.*冲突键/))
+  expect(within(report).getByText('Outside')).toBeVisible()
+  expect(within(report).getByText('Inside')).toBeVisible()
+  expect(analyze).not.toHaveBeenCalled()
+  expect(translate).not.toHaveBeenCalled()
+})
+
+it('distinguishes a passed check with unknown pricing from a free request', async () => {
+  const { drop } = mount()
+  await drop()
+  expect(button('兼容性详情')).toHaveTextContent('预检通过')
+  const estimate = screen.getByRole('region', { name: '整作估算' })
+  expect(estimate).toHaveTextContent('未设置单价')
+  expect(estimate).not.toHaveTextContent('¥0')
+})
+
+it('asks before analysis or translation, keeps consent for this scan only and never calls on cancellation', async () => {
+  const { drop, user, analyze, translate } = mount({ scan: async () => warning, getSettings: configured })
+  analyze.mockResolvedValue({ world: '', terms: [] })
+  translate.mockResolvedValue({ ...expert, installed: true, done: 48, options: initialOptions('quality') })
+  await drop()
+  await user.click(button('开始汉化'))
+  expect(screen.getByRole('dialog', { name: '确认预检提示' })).toHaveTextContent('已排除 2 个冲突键')
+  await user.click(button('取消'))
+  expect(translate).not.toHaveBeenCalled()
+  await user.click(button('质量'))
+  await user.click(button('AI 分析游戏'))
+  expect(analyze).not.toHaveBeenCalled()
+  await user.click(button('继续'))
+  expect(analyze).toHaveBeenCalledTimes(1)
+  await user.click(button('开始汉化'))
+  expect(translate).toHaveBeenCalledTimes(1)
+  await drop()
+  await user.click(button('开始汉化'))
+  expect(screen.getByRole('dialog', { name: '确认预检提示' })).toBeVisible()
+  expect(translate).toHaveBeenCalledTimes(1)
+})
+
+it('includes warnings in the existing replacement confirmation without a second prompt', async () => {
+  const { drop, user, translate } = mount({ scan: async () => ({ ...warning, installed: true }), getSettings: configured })
+  translate.mockResolvedValue({ ...expert, installed: true, done: 48, options: initialOptions('fast') })
+  await drop()
+  await user.click(button('重新汉化'))
+  expect(screen.getByRole('dialog', { name: '重新汉化游戏？' })).toHaveTextContent('已排除 2 个冲突键')
+  expect(translate).not.toHaveBeenCalled()
+  await user.click(button('确认重新汉化'))
+  expect(translate).toHaveBeenCalledTimes(1)
+})
+
+it('allows offline expert setup while guarding selected rows, batch translation and analysis', async () => {
+  const retranslate = vi.fn()
+  const { drop, user, translate, analyze } = mount({
+    scan: async () => warning, getSettings: configured, retranslate,
+    prepareExpert: async () => ({ ...expert, done: 0 }),
+    rows: async () => ({ total: 1, rows: [{ id: 0, source: 'Hello', target: '', originalTarget: '', speaker: '', scene: '', locked: false, ambiguous: false, issue: '' }] }),
+    context: async () => [],
+  })
+  await drop()
+  await user.click(button('专家'))
+  await user.click(button('进入专家工作区'))
+  await user.click(await screen.findByLabelText('选择第 1 条'))
+  await user.click(button(/重译选中/))
+  expect(screen.getByRole('dialog', { name: '确认预检提示' })).toBeVisible()
+  await user.click(button('取消'))
+  expect(retranslate).not.toHaveBeenCalled()
+  await user.click(button('批量翻译'))
+  expect(screen.getByRole('dialog', { name: '确认预检提示' })).toBeVisible()
+  await user.click(button('取消'))
+  expect(translate).not.toHaveBeenCalled()
+  await user.click(button('术语与角色'))
+  await user.click(button('AI 分析游戏'))
+  expect(screen.getByRole('dialog', { name: '确认预检提示' })).toBeVisible()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('blocks overlong batches by mode, but lets experts increase the saved context budget before retrying', async () => {
+  const invalid = { ...estimate, problem: '单条文本超出预算' }
+  const { drop, user, translate } = mount({
+    scan: async () => ({ ...game, compatibility: { ...game.compatibility!, estimates: { ...estimates, fast: invalid, expert: invalid } } }),
+    getSettings: configured, prepareExpert: async () => ({ ...expert, done: 0 }),
+    saveOptions: async options => ({ ...expert, done: 0, options }),
+  })
+  await drop()
+  expect(screen.getByText(/单条文本超出预算/)).toBeVisible()
+  expect(button('开始汉化')).toBeDisabled()
+  await user.click(button('质量'))
+  expect(button('AI 分析游戏')).toBeEnabled()
+  await user.click(button('专家'))
+  await user.click(button('进入专家工作区'))
+  expect(button('批量翻译')).toBeDisabled()
+  await user.click(button('翻译配置'))
+  expect(button('AI 分析游戏')).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('上下文预算'), { target: { value: '8192' } })
+  await user.click(button('保存配置'))
+  await user.click(button('译文'))
+  expect(button('批量翻译')).toBeEnabled()
+  expect(translate).not.toHaveBeenCalled()
+})
+
+it('prevents expert analysis when the shared quality analysis fails its own budget check', async () => {
+  const quality = { ...estimate, problem: '质量模式预算不足' }
+  const { drop, user, analyze } = mount({
+    scan: async () => ({ ...game, compatibility: { ...game.compatibility!, estimates: { ...estimates, quality } } }),
+    getSettings: configured, prepareExpert: async () => ({ ...expert, done: 0 }),
+  })
+  await drop()
+  await user.click(button('专家'))
+  await user.click(button('进入专家工作区'))
+  expect(button('批量翻译')).toBeEnabled()
+  await user.click(button('术语与角色'))
+  expect(button('AI 分析游戏')).toBeDisabled()
+  expect(screen.getByText(/质量模式预算不足/)).toBeVisible()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('keeps an incoming package across game selection and binds partial consent to the matching report', async () => {
+  const scan = vi.fn().mockResolvedValueOnce(game).mockResolvedValue(installed)
+  const installPackage = vi.fn(async () => {})
+  const { drop, user, translate, analyze } = mount({ scan, installPackage })
+  await drop(path)
+  expect(scan).not.toHaveBeenCalled()
+  expect(screen.getByText(/夜行列车/)).toBeVisible()
+  expect(screen.getByText(/夜行列车/)).toHaveTextContent('甲')
+  await user.click(button('选择文件夹'))
+  const review = await screen.findByRole('dialog', { name: '安装补丁' })
+  expect(review).toHaveTextContent(/1\.1/)
+  expect(review).toHaveTextContent(/1\.2/)
+  expect(review).toHaveTextContent(/43.*48/)
+  expect(review).toHaveTextContent(/5 条/)
+  expect(button('确认安装')).toBeDisabled()
+  await user.click(screen.getByLabelText(/仅安装匹配/))
+  await user.click(button('取消'))
+  expect(installPackage).not.toHaveBeenCalled()
+  await drop(path)
+  expect(button('确认安装')).toBeDisabled()
+  await user.click(screen.getByLabelText(/仅安装匹配/))
+  await user.click(button('确认安装'))
+  expect(installPackage).toHaveBeenCalledWith(path, partial.digest, true)
+  expect(scan).toHaveBeenCalledTimes(2)
+  expect(await screen.findByText(/已安装.*草稿/)).toBeVisible()
+  expect(button('卸载汉化')).toBeEnabled()
+  expect(translate).not.toHaveBeenCalled()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('reviews exact matches offline and explains changed files without claiming success', async () => {
+  const installPackage = vi.fn(async () => { throw new Error('补丁已变化，请重新导入。') })
+  const { user, drop } = mount({
+    previewPackage: async () => ({ ...partial, status: 'exact', matched: 48, translations: 48 }), installPackage,
+  })
+  await user.click(button('导入补丁'))
+  await drop()
+  expect(await screen.findByText(/完全匹配/)).toBeVisible()
+  await user.click(button('确认安装'))
+  expect(installPackage).toHaveBeenCalledWith(path, partial.digest, false)
+  expect(await screen.findByRole('alert')).toHaveTextContent('重新导入')
+  await user.click(button('取消'))
+  expect(screen.queryByText('已安装补丁')).not.toBeInTheDocument()
+  expect(button('配置 API')).toBeEnabled()
+})
+
+it('does not bind a rejected file or treat it as a game when waiting for a valid game', async () => {
+  const scan = vi.fn(async () => game)
+  const previewPackage = vi.fn()
+  const { drop } = mount({ scan, previewPackage,
+    inspectPackage: async () => { throw new Error('补丁 JSON 格式错误，请重新下载。') },
+  })
+  await drop(path)
+  expect(scan).not.toHaveBeenCalled()
+  expect(await screen.findByRole('alert')).toHaveTextContent('重新下载')
+  expect(screen.getByRole('alert')).not.toHaveTextContent('模型')
+  await drop()
+  expect(previewPackage).not.toHaveBeenCalled()
+})
+
+it('explains how to use an independent ZIP instead of sending it to the game scanner', async () => {
+  const scan = vi.fn(async () => { throw new Error('未找到 Ren’Py 游戏。') })
+  const { drop } = mount({ scan })
+  await drop('D:/独立汉化包.ZIP')
+  expect(scan).not.toHaveBeenCalled()
+  expect(screen.getByRole('alert')).toHaveTextContent(/解压.*\.dlpatch/)
+})
+
+it('distinguishes extra lines in an older package from missing translations in the local game', async () => {
+  const { drop } = mount({
+    previewPackage: async () => ({ ...partial, matched: 48, total: 48, translations: 51 }),
+  })
+  await drop()
+  await drop(path)
+  const report = await screen.findByRole('region', { name: '匹配报告' })
+  expect(report).toHaveTextContent(/3 条.*不会安装/)
+  expect(report).not.toHaveTextContent(/0 条.*补译/)
+  expect(button('确认安装')).toBeDisabled()
+})
+
+it('helps the player find a previous expert draft when creating a second draft is unsafe', async () => {
+  const { drop, user } = mount({
+    scan: async () => ({ ...installed, tasks: [expert] }),
+    patchState: async () => ({ ...patch, canComplete: false }),
+  })
+  await drop()
+  await user.click(button('补丁管理'))
+  expect(await screen.findByText(/已有专家草稿.*专家工作区/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: '补译缺失文本' })).not.toBeInTheDocument()
+})
+
+it('presents compatibility checks and keeps only safe actions available when writes are blocked', async () => {
+  const blocked: Game = { ...installed, compatibility: { ...game.compatibility!, level: 'blocked', canLaunch: false,
+    checks: [...game.compatibility!.checks, { level: 'blocked', label: '写入权限', detail: '请移到可写目录。' }] } }
+  const { user, drop } = mount({ scan: async () => blocked,
+    getSettings: async () => ({ configured: true, hasKey: true, rememberKey: false, baseUrl: 'mock', model: 'mock' }),
+  })
+  await drop()
+  expect(button('兼容性详情')).toHaveTextContent('预检未通过')
+  expect(button('重新汉化')).toBeDisabled()
+  expect(button('卸载汉化')).toBeEnabled()
+  await user.click(button('兼容性详情'))
+  const info = screen.getByRole('dialog')
+  for (const text of ['8.6.2', '1.2', '12 个源脚本', '已有汉化', '请移到可写目录']) expect(info).toHaveTextContent(text)
+  await user.click(button('关闭'))
+  await user.click(button('字体设置'))
+  expect(await screen.findByRole('button', { name: '应用字体' })).toBeDisabled()
+  await user.click(button('关闭'))
+  await user.click(button('补丁管理'))
+  expect(await screen.findByRole('button', { name: '启动游戏' })).toBeDisabled()
+  expect(button('卸载汉化')).toBeEnabled()
+  expect(button('恢复')).toBeDisabled()
+  await user.click(button('关闭'))
+  await drop(path)
+  expect(button('确认安装')).toBeDisabled()
+})
+
+it('starts only an explicit launcher, requires consent to delete a backup, then re-scans after restoring', async () => {
+  const launchGame = vi.fn(async () => {})
+  const restorePatch = vi.fn(async () => {})
+  const deleteBackup = vi.fn(async () => {})
+  const scan = vi.fn(async () => installed)
+  const patchState = vi.fn().mockResolvedValueOnce(patch).mockResolvedValue({ ...patch, backups: [backups[0]] })
+  const { drop, user } = mount({ launchGame, restorePatch, deleteBackup, scan, patchState })
+  const launcher = game.path + '\\NightTrain.exe'
+  await drop(launcher)
+  expect(launchGame).not.toHaveBeenCalled()
+  await user.click(button('补丁管理'))
+  await user.click(await screen.findByRole('button', { name: '启动游戏' }))
+  expect(launchGame).toHaveBeenCalledOnce()
+  const old = within(screen.getByText(/11 条/).closest('li')!)
+  expect(old.queryByRole('button', { name: '恢复' })).not.toBeInTheDocument()
+  await user.click(old.getByRole('button', { name: '删除备份' }))
+  expect(deleteBackup).not.toHaveBeenCalled()
+  await user.click(button('确认删除'))
+  expect(deleteBackup).toHaveBeenCalledWith('older')
+  expect(screen.queryByText(/11 条/)).not.toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: '恢复' }))
+  expect(restorePatch).not.toHaveBeenCalled()
+  await user.click(button('确认恢复'))
+  expect(restorePatch).toHaveBeenCalledWith('recent')
+  expect(scan).toHaveBeenLastCalledWith(launcher, expect.any(Function))
+  expect(await screen.findByText(/已恢复/)).toBeVisible()
+})
+
+it('shares only explicitly selected terms, never sends them to the independent ZIP', async () => {
+  const exportPackage = vi.fn(async () => true)
+  const terms = [{ source: 'A', target: '甲', alternatives: [], note: '隐私', kind: 'character' as const }]
+  const task = { ...expert, options: { ...initialOptions('fast'), terms } }
+  const { user, drop } = mount({ exportPackage, scan: async () => ({ ...installed, tasks: [task] }),
+    patchState: async () => ({ ...patch, count: 48, canComplete: false }) })
+  await drop()
+  await user.click(button('补丁管理'))
+  await user.click(await screen.findByRole('button', { name: '导出补丁' }))
+  await user.type(screen.getByLabelText('作者'), '小明')
+  expect(screen.getByLabelText(/附带.*术语/)).not.toBeChecked()
+  await user.click(screen.getByLabelText(/附带.*术语/))
+  await user.click(button('保存到本机'))
+  expect(exportPackage).toHaveBeenCalledWith({ author: '小明', patchVersion: '1.0', format: 'dlpatch', terms })
+  await user.click(button('导出补丁'))
+  await user.click(screen.getByLabelText(/独立 ZIP/))
+  await user.click(button('保存到本机'))
+  expect(exportPackage).toHaveBeenLastCalledWith(expect.objectContaining({ format: 'zip', terms: [] }))
+})
+
+it('opens a local expert draft for the remaining text and leaves the model idle', async () => {
+  const completePatch = vi.fn(async () => expert)
+  const { user, drop, analyze, translate } = mount({ scan: async () => installed, completePatch })
+  await drop()
+  await user.click(button('补丁管理'))
+  expect(await screen.findByText(/锁定已导入的译文/)).toBeVisible()
+  await user.click(await screen.findByRole('button', { name: '补译缺失文本' }))
+  expect(completePatch).toHaveBeenCalledOnce()
+  expect(await screen.findByRole('heading', { name: '专家工作区' })).toBeVisible()
+  expect(translate).not.toHaveBeenCalled()
+  expect(analyze).not.toHaveBeenCalled()
+})
+
+it('filters fonts, applies a local collection to one category and previews its size before saving', async () => {
+  const checkFonts = vi.fn(async () => [{ font: local.font, missing: '枫', count: 1, recommended: 'bundled' }])
+  const applyFonts = vi.fn(async () => {})
+  const inspectFont = vi.fn(async () => local)
+  const { drop, user, translate } = mount({
+    scan: async () => installed, chooseFont: async () => local.font, inspectFont, applyFonts, checkFonts,
+  })
+  await drop()
+  await user.click(button('字体设置'))
+  const search = await screen.findByLabelText('搜索字体')
+  await user.type(search, '宋')
+  const dialogue = screen.getByLabelText('对白字体')
+  expect(within(dialogue).getByRole('option', { name: /宋体/ })).toBeVisible()
+  expect(within(dialogue).queryByRole('option', { name: /^黑体/ })).not.toBeInTheDocument()
+  await user.click(button('导入字体'))
+  expect(inspectFont).toHaveBeenCalledWith(local.font)
+  await user.selectOptions(dialogue, local.font)
+  const preview = screen.getByRole('region', { name: '字体预览' })
+  const text = within(preview).getByText(/列车/)
+  const oldSize = text.style.fontSize
+  fireEvent.change(screen.getByLabelText('对白字号比例'), { target: { value: '130' } })
+  expect(text.style.fontSize).not.toBe(oldSize)
+  const expected = { ...settings, dialogue: { font: local.font, scale: 130 } }
+  await user.click(button('检查缺字'))
+  expect(checkFonts).toHaveBeenCalledWith(expected)
+  expect(await screen.findByText(/枫/)).toBeVisible()
+  expect(applyFonts).not.toHaveBeenCalled()
+  await user.click(button('自动推荐'))
+  expect(screen.queryByText(/枫/)).not.toBeInTheDocument()
+  expect(dialogue).toHaveValue('auto')
+  await user.selectOptions(dialogue, local.font)
+  await user.click(button('应用字体'))
+  expect(applyFonts).toHaveBeenCalledWith(expect.objectContaining({ dialogue: expected.dialogue }))
+  expect(translate).not.toHaveBeenCalled()
+})
+
+it('labels glyph checks before installation as samples and never recommends the font that is missing glyphs', async () => {
+  const { drop, user } = mount({
+    checkFonts: async () => [{ font: 'bundled', count: 1, missing: '𠮷', recommended: 'bundled' }],
+  })
+  await drop()
+  await user.click(button('字体设置'))
+  await user.click(await screen.findByRole('button', { name: '检查缺字' }))
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toHaveTextContent(/示例文字/)
+  expect(dialog).toHaveTextContent(/𠮷/)
+  expect(dialog).not.toHaveTextContent(/建议改用内置黑体/)
+})
+
+it('keeps font choices and reports read failures without pointing to unrelated model settings', async () => {
+  const applyFonts = vi.fn(async () => { throw new Error('游戏已启动，请退出游戏后重试。') })
+  const { user, drop } = mount({ applyFonts })
+  await drop()
+  await user.click(button('字体设置'))
+  await user.selectOptions(await screen.findByLabelText('姓名字体'), 'original')
+  await user.click(button('应用字体'))
+  expect(applyFonts).toHaveBeenCalledWith({ ...settings, name: { font: 'original', scale: 115 } })
+  expect(await screen.findByRole('alert')).toHaveTextContent(/退出游戏/)
+  expect(screen.getByLabelText('姓名字体')).toHaveValue('original')
+})

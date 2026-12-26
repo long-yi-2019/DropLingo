@@ -1,0 +1,1 @@
+只输出 JSON {"translations":[{"id":0,"text":"译文"}]}。拒译项用 {"id":0,"refused":true}，其余照常。每个整数 id 原样一次，勿合并或解释。

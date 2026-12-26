@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>DropLingo · 留出集译文对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#182643;font:15px/1.65 'Segoe UI','Microsoft YaHei',sans-serif}
+main{max-width:1040px;margin:auto;padding:36px 28px}small,footer,.role{color:#52647d;font-size:13px}
+.brand{color:#2054d8;font-weight:700;letter-spacing:.6px}h1{font-size:29px;line-height:1.25;margin:14px 0 9px}p{margin:6px 0 16px}
+nav,.actions,#titles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;cursor:pointer;background:white;border:1px solid #d6deed;border-radius:9px;color:#33496a;padding:8px 14px}
+button:hover{border-color:#426df0}button[aria-pressed=true]{background:#224ed8;border-color:#224ed8;color:white}
+section{position:sticky;top:0;background:#f5f7fb;padding:15px 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#titles{font-weight:600;color:#213d78}#reveal{background:#173b84;color:white}article{border:1px solid #dee5f2;border-radius:12px;background:white;padding:16px 21px;margin:0 0 12px}
+.source{font-size:17px;font-weight:600;margin:5px 0 12px;line-height:1.5}.twins{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.translation,.review{border-top:1px solid #e5eaf3;padding:11px 0 1px;display:flex;align-items:baseline;gap:12px}
+.source,.translation,.review{white-space:pre-line;overflow-wrap:anywhere}.letter{background:#eaf1ff;color:#204db4;flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px}
+.review{margin-top:10px}.review .letter{background:#e4f6f1;color:#18614f}
+[hidden]{display:none}footer{margin:18px 0}
+@media(max-width:700px){main{padding:18px 12px}nav button{flex-basis:47%;flex-grow:1;padding:8px 3px}h1{font-size:24px}.twins{grid-template-columns:1fr;gap:8px}article{padding:14px}section{font-size:14px;gap:6px}section button{padding:7px 12px}.source{font-size:16px}}
+</style>
+<main><small class="brand">DropLingo　/　0.4.1</small>
+<h1>哪句更像角色会说的话？</h1>
+<p>四段自写剧情，每段十句。甲乙顺序按场景打乱，先读上下文，再揭晓版本。分支选项互相独立。</p>
+<nav aria-label="选择场景"></nav>
+<section><div id="titles" aria-live="polite"></div><div class="actions"><button id="reveal">揭晓版本</button><button id="extra">显示复查版</button></div></section>
+<div id="rows"></div>
+<footer>实测模型 deepseek-v4.1-flash-1214　·　甲乙分别来自新旧快速提示词实验，复查版来自 D 组，含分析和每批复查。<br>所有译文均保留原始输出。此页离线运行，不会调用 API 或保存选择。</footer></main>
+<script>
+const data=[["Someone had signed the anonymous note.","旁白",81,"有人在那张匿名便条上签了名。","有人在那张匿名纸条上落了款。","有人在匿名信上署了名。"],["It says {i}Yours, always{/i}.\nNo name.","kai",81,"上面写着{i}永远属于你{/i}。\n没有署名。","上面写着{i}永远属于你的{/i}。\n没有署名。","上面写着{i}永远属于你{/i}。\n没有署名。"],["The ink, Kai. Nobody else uses green.","mina",81,"是墨水，凯。没有别人用绿色。","看这墨水，凯。没有别人用绿色的。","这墨水，凯。除了……没人用绿色。"],["You think [guest] wrote it?","kai",81,"你觉得是[guest]写的？","你觉得是[guest]写的？","你觉得是[guest]写的？"],["I think they wanted us to think so.","mina",81,"我觉得他们是想让我们这么以为。","我觉得，对方是想让我们这么以为。","我觉得对方是想让我们这么以为。"],["Mina lifted a corner of the envelope with a pencil.","旁白",81,"米娜用铅笔掀起了信封的一角。","米娜用铅笔挑起信封的一角。","米娜用铅笔挑起信封的一角。"],["Is that a fingerprint?","kai",81,"那是指纹吗？","那是指纹吗？","那是指纹吗？"],["A paw print.","mina",81,"是爪印。","是爪印。","是爪印。"],["So the cat's out of the bag.","kai",81,"这么说，猫已经露出马脚了。","这么说，猫已经露馅了。","看来猫已经露馅了。"],["A small, indignant meow came from inside it.","旁白",81,"里面传来一声小小的、带着不满的喵叫。","里面传来一声细小而愤懑的喵叫。","里面传来一声小小的、愤愤不平的喵叫。"],["We reached the ferry just as the ramp began to rise.","旁白",91,"我们赶到渡轮时，舷梯正开始升起。","我们赶到渡口时，跳板刚开始升起。","我们刚赶到渡轮，舷梯就开始升起了。"],["The captain owes me a favor.","mina",91,"船长欠我一个人情。","船长欠我一个人情。","船长欠我一个人情。"],["And if they don't remember you?","kai",91,"要是他们不记得你怎么办？","那要是对方不记得你呢？","要是他们不记得你呢？"],["Then we swim.","mina",91,"那我们就游过去。","那就游过去。","那我们就游过去。"],["Call in the favor","选项",95,"动用这个人情","讨回人情","兑现这个人情"],["The captain waved us aboard without a word.","旁白",95,"船长一言不发地挥手示意我们上船。","船长一言不发，挥手示意我们上船。","船长一言不发地挥手示意我们上船。"],["Remind me never to bet against you.","kai",95,"提醒我，以后千万别跟你打赌。","以后记得提醒我，千万别跟你打赌。","提醒我以后千万别和你打赌。"],["Wait for the next crossing","选项",98,"等待下一班渡轮","等下一班船","等下一班渡轮过河"],["We watched the ferry disappear into the fog.","旁白",98,"我们看着渡轮消失在雾中。","我们看着渡船消失在雾中。","我们看着渡轮消失在雾中。"],["You know, I was bluffing about the swimming.","mina",98,"其实，我说会游过去是唬你的。","其实我说游泳那话是在虚张声势。","你知道，我刚才说要游过去，其实是虚张声势。"],["明け方、留守番電話のランプが点滅していた。","旁白",81,"黎明时分，留言电话的指示灯在闪烁。","黎明时分，留言机的指示灯在闪烁。","黎明时分，电话留言的指示灯在闪烁。"],["これ、[guest]さんの声じゃない？","mina",81,"这……不是[guest]的声音吗？","这，不是[guest]的声音吗？","这是[guest]的声音吧？"],["音、上げてみて。","kai",81,"把音量调大听听。","把音量调大试试。","把音量调大试试。"],["{i}迎えに来なくていい。\n決して、一人では。{/i}","旁白",81,"{i}不用来接我。\n千万不要一个人来。{/i}","{i}不用来接。\n绝对不要一个人来。{/i}","{i}不用来接我。\n千万别一个人。{/i}"],["来るなってこと？","mina",81,"是说别让我们去？","是说别来？","是叫我们别过去？"],["いや、一人じゃなきゃいいんだろ。","kai",81,"不，意思是只要不是一个人去就行吧。","不，意思是不是一个人去就行吧。","不，只要不是一个人就行吧。"],["録音の最後に、かすかに風鈴の音が混じっていた。","旁白",81,"录音的最后，隐约夹杂着风铃的声响。","录音的最后，隐约夹杂着风铃的声音。","录音的最后，隐约混着风铃的声音。"],["冬なのに、風鈴？","mina",81,"明明是大冬天，哪来的风铃？","明明是冬天，风铃？","明明是冬天，却有风铃？"],["心当たりが一軒だけある。","kai",81,"我想到一个地方。","我倒是有一个地方想得起来。","我想到一家有可能的地方。"],["待って。私も行く。","mina",81,"等等，我也去。","等等。我也去。","等等。我也去。"],["式の直前、花嫁から小さな白い箱を渡された。","旁白",91,"仪式开始前，新娘递给我一个小小的白色盒子。","仪式开始前，新娘递给我一个小白盒。","仪式开始前，新娘把一个小白箱交给了我。"],["開けるなとは言われてないよな。","kai",91,"可她没说过不能打开吧。","又没说过不许打开吧。","没说不能打开吧？"],["開けていいとも言われてません。","mina",91,"她也没说过可以打开。","也没说过可以打开。","也没说可以打开。"],["中で何か動いてるんだけど。","kai",91,"里面有东西在动。","里面好像有什么在动。","里面好像有什么东西在动。"],["そっと蓋をずらす","选项",95,"轻轻推开盒盖","轻轻把盖子移开","轻轻挪开盖子"],["白い羽が一枚、鼻先をかすめた。","旁白",95,"一根白色羽毛擦过鼻尖。","一片白色羽毛擦过鼻尖。","一片白色的羽毛，擦过鼻尖。"],["ああっ、鳩、逃がしちゃった……。","mina",95,"啊，鸽子逃走了……。","啊，鸽子逃走了……。","啊，鸽子……被我放跑了……。"],["そのまま花嫁に返す","选项",98,"原样还给新娘","原样还给新娘","直接还给新娘"],["箱を受け取った花嫁は、ほっと肩の力を抜いた。","旁白",98,"接过盒子，新娘松了口气，肩膀放松下来。","接过盒子的新娘松了口气，肩膀放松下来。","接过箱子的新娘松了口气，肩膀卸下了力道。"],["サプライズは、まだ先か。","kai",98,"惊喜还留在后头吗。","惊喜还得再等等啊。","惊喜还在后头啊。"]];
+const titles=['英语 · 匿名信','英语 · 渡轮','日语 · 留言','日语 · 婚礼'];
+const labels=['旧版快速','新版快速'];
+const flip=[true,false,false,true];
+let current=0,shown=false,extra=false;
+const get=id=>document.getElementById(id);
+function add(parent,tag,cls,txt){
+ const e=document.createElement(tag);e.className=cls;e.textContent=txt;parent.append(e);return e;
+}
+const tabs=titles.map((t,i)=>{
+ const tab=add(document.querySelector('nav'),'button','',t);
+ tab.onclick=()=>{current=i;shown=false;extra=false;render();window.scrollTo(0,0)};return tab;
+});
+get('reveal').onclick=()=>{shown=!shown;render()};
+get('extra').onclick=()=>{extra=!extra;render()};
+function render(){
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',String(current===i)));
+ const first=Number(flip[current]);
+ get('titles').textContent=shown?'甲 · '+labels[first]+'　乙 · '+labels[1-first]:'匿名对照　/　'+titles[current];
+ get('reveal').textContent=shown?'隐藏版本':'揭晓版本';
+ get('extra').textContent=extra?'隐藏复查版':'显示复查版';
+ const list=get('rows');list.replaceChildren();
+ data.slice(current*10,current*10+10).forEach(([src,role,branch,...out],i)=>{
+  const a=add(list,'article','','');
+  add(a,'div','role',String(i+1).padStart(2,'0')+'　'+role+(i>=4&&current%2?'　·　路径 '+branch:''));
+  add(a,'div','source',src);
+  const both=add(a,'div','twins','');
+  function pair(parent,cls,tag,text){const line=add(parent,'div',cls,'');add(line,'span','letter',tag);add(line,'span','',text);return line}
+  pair(both,'translation','甲',out[first]);pair(both,'translation','乙',out[1-first]);
+  pair(a,'review','复查',out[2]).hidden=!extra;
+ });
+}
+render();
+</script></html>

@@ -1,0 +1,33 @@
+init 990 python hide:
+    _st = renpy.game.script.translator.strings[None]
+    for _src, _zh in (
+        ("Quit", "退出"),
+        ("Return", "返回"),
+        ("Are you sure?", "确定吗？"),
+        ("Automatic saves", "自动存档"),
+        ("Quick saves", "快速存档"),
+        ("Calibrate", "校准"),
+        ("Continue", "继续"),
+        ("Disable", "禁用"),
+        ("Fullscreen", "全屏"),
+        ("Gamepad", "手柄"),
+        ("Page {}", "第 {} 页"),
+        ("Yes", "是"),
+        ("skip", "快进"),
+        ("Are you sure you want to delete this save?", "确定要删除这个存档吗？"),
+        ("Are you sure you want to overwrite your save?", "确定要覆盖这个存档吗？"),
+        ("Loading will lose unsaved progress.\nAre you sure you want to do this?", "读档会丢失尚未保存的进度。\n确定要继续吗？"),
+        ("Are you sure you want to quit?", "确定要退出游戏吗？"),
+        ("Are you sure you want to return to the main menu?\nThis will lose unsaved progress.", "确定要返回主菜单吗？\n尚未保存的进度会丢失。"),
+        ("Are you sure you want to end the replay?", "确定要结束回放吗？"),
+        ("Are you sure you want to begin skipping?", "确定要开始快进吗？"),
+        ("Are you sure you want to skip to the next choice?", "确定要快进到下一个选项吗？"),
+        ("Are you sure you want to skip unseen dialogue to the next choice?", "确定要跳过未读对话，快进到下一个选项吗？"),
+        ("Quick save complete.", "快速存档完成。"),
+        ("Are you sure you want to continue where you left off?", "确定要从上次离开的地方继续吗？"),
+    ):
+        _loc = _st.translation_loc.get(_src)
+        if _loc and _st.translations.get(_src) == _src:
+            _file = str(_loc[0]).replace("\\", "/").lower()
+            if _file.endswith(("/tl/none/common.rpy", "/tl/none/common.rpym")):
+                _st.translations[_src] = _zh

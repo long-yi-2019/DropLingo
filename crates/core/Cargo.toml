@@ -1,0 +1,20 @@
+[package]
+name = "droplingo-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+serde = { version = "1", features = ["derive"] }
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+sha2.workspace = true
+md5 = "0.8"
+flate2 = "1"
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Storage_FileSystem", "Win32_Foundation", "Win32_Security_Isolation",
+    "Win32_Security_Authorization", "Win32_System_JobObjects",
+    "Win32_System_Threading", "Win32_System_Pipes"
+] }

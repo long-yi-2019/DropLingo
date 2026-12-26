@@ -1,0 +1,11 @@
+[package]
+name = "droplingo-model"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+droplingo-core = { path = "../core" }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls", "json"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+aho-corasick = "1"

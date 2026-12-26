@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "Local main window. Observe native drops and choose one game.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "dialog:allow-open"]
+}

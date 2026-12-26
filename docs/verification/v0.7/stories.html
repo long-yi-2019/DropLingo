@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>双版本译文对照 · DropLingo V0.7.0</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182f34;--sub:#556a6b;--paper:#fcfbf7;--edge:#dbded6;--accent:#a44423;--bg:#e7f1ef;--brand:#17605c;--rich:#103d41;--wash:#edf0e7;--serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;--wrap:1190px;--side:246px}
+body[data-story=ja]{--bg:#f2e9ee;--brand:#804663;--rich:#51283f;--ink:#30252c;--sub:#746269;--edge:#e3dadb;--accent:#92501e;--wash:#f4ece1}
+button,a,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0}
+button,a{border-radius:6px}
+a{text-underline-offset:4px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button:hover,a:hover{color:var(--accent)}
+.bound{max-width:var(--wrap);padding-inline:32px;margin:auto}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:24px}
+.brand{font-size:19px;letter-spacing:-.6px;display:flex;gap:12px;align-items:center;font-weight:700}
+.brand span{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.09em}
+#books{display:flex;gap:5px}
+#books button{padding:7px 14px;font-weight:600;font-size:14px;color:var(--sub)}
+#books [aria-pressed=true]{color:var(--brand);background:var(--bg)}
+.cover{display:flex;align-items:center;position:relative;overflow:hidden;background:var(--rich);color:#fffdf6;border-radius:16px;min-height:228px;padding:34px 38px}
+.cover .caption{position:relative;z-index:1;max-width:68%}
+#folio{display:flex;align-items:center;gap:12px;color:#f5cf92;letter-spacing:.14em;font:600 13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+#folio:before{content:"";width:28px;height:1px;background:currentColor}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:bold}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.3;letter-spacing:.055em;margin:14px 0 10px}
+#deck{color:#fffdf6e8;font-size:15px;line-height:1.8}
+.illustration{position:absolute;bottom:0;right:0;max-width:43%;height:auto}
+body[data-story=en] .film,body[data-story=ja] .light{display:none}
+
+header{padding-block:17px}.cover{min-height:176px;padding:25px 36px}
+.illustration{max-height:100%;right:-2%}h1{margin:9px 0 7px;font-size:clamp(28px,3.4vw,41px)}
+#deck{font-size:14px}#folio{font-size:12px}
+nav, .panel, .buttons, .pair, .jumper{display:flex;align-items:center;gap:8px}
+#tools{position:sticky;top:0;background:var(--paper);z-index:2;border-bottom:1px solid var(--edge)}
+.columns{display:grid;grid-template-columns:82px minmax(0,1.05fr) repeat(2,minmax(0,1fr));gap:23px}
+[data-original=no] .columns{grid-template-columns:82px repeat(2,minmax(0,1fr))}
+[data-original=no] .columns .src,[data-original=no] #cast .src{display:none}
+.panel{font-size:14px;padding-block:15px 7px;justify-content:space-between;flex-wrap:wrap}
+.buttons{gap:8px}.pair{gap:3px;background:var(--wash);padding:3px;border-radius:9px}
+.pair button,.toggle,select{padding:5px 12px;font-weight:600}
+.toggle,select{border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--sub)}
+.toggle[aria-pressed=true]{background:var(--bg);color:var(--brand);border-color:transparent}
+.toggle[aria-pressed=true]::before{content:"✓ ";font-weight:700}
+.pair [aria-pressed=true]{background:var(--brand);color:white}
+#status,#jump{font-size:13px}
+#status{font-variant-numeric:tabular-nums;color:var(--sub)}
+.jumper{gap:11px}
+.titles{padding-block:8px 9px;font-size:14px;color:var(--sub);font-weight:600}
+.new{color:var(--rich)}.titles .new,.titles .old{display:flex;gap:8px;align-items:center}
+.titles .new:before,.titles .old:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.titles .old:before{background:#9c9383}
+#guide{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:17px 0 15px}
+#guide strong{font-size:14px;color:var(--brand)}
+#issues,#cast{display:flex;gap:8px;flex-wrap:wrap}
+#issues button{font-size:13px;background:var(--wash);padding:5px 12px}
+#issues button::after{content:" ↗";color:var(--accent)}
+#cast,.caption-note,footer,#guide span{font-size:13px;color:var(--sub)}
+#cast{gap:8px 20px}
+.actor{display:flex;align-items:center;gap:6px}.actor .src{font-weight:bold}
+.actor .old:before{content:"旧 ";opacity:.7}.actor .new:before{content:"新 ";opacity:.7}
+.caption-note{margin-bottom:8px}
+.line,section{scroll-margin-top:127px}
+section{padding-top:26px}
+h2{padding-bottom:13px;display:flex;gap:15px;align-items:center;font-size:23px}
+h2 i{color:var(--brand);font:bold 22px/1.15 Georgia,serif;padding-right:16px;border-right:1px solid var(--edge)}
+h2 span{font:13px "Segoe UI","Microsoft YaHei",sans-serif;color:var(--sub);margin-left:auto}
+.line{border-top:1px solid var(--edge);padding-block:14px;align-items:start;break-inside:avoid}
+.line p{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.85 var(--serif)}
+.line .src{font:16px/1.72 "Segoe UI","Yu Gothic UI","Microsoft YaHei",sans-serif;color:var(--sub)}
+.line .src[lang=en]{font:17px/1.6 Georgia,"Times New Roman",serif}
+.who{font-size:13px;font-weight:600;color:var(--brand);overflow-wrap:anywhere}
+.who button{font-size:12px;display:block;font-weight:500;color:var(--sub);font-variant-numeric:tabular-nums;line-height:1.9}
+.changed .who button:after{content:" •";color:var(--accent);font-weight:800}
+.choice{background:var(--bg)}.choice p{font-weight:bold}
+.focused{background:#f9edcf;box-shadow:0 0 0 7px #f9edcf;border-radius:4px}
+aside{grid-column:2/-1;background:#fffaf0;padding:10px 14px;border-left:3px solid var(--accent);font-size:14px}
+aside strong{color:var(--accent);margin-right:10px}
+aside button{margin-left:10px;color:var(--brand);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+nav#end{justify-content:space-between;color:var(--brand);padding-block:18px;border-top:1px solid var(--edge);font-weight:600}
+footer{padding-bottom:32px}#progress{height:2px;position:absolute;bottom:-1px;background:var(--brand);left:0}
+@media(max-width:920px){.bound{padding-inline:19px}.columns{gap:14px;grid-template-columns:64px minmax(0,1fr) repeat(2,minmax(0,1fr))}.cover{min-height:160px;padding:20px}.brand span{display:none}.line,section{scroll-margin-top:158px}}
+@media(max-width:760px){
+.bound{padding-inline:15px}header{padding-block:12px}.brand{font-size:17px}#books button{padding:6px 8px}
+.cover{min-height:144px;border-radius:12px}.illustration{opacity:.28;max-width:64%}.cover .caption{max-width:100%}
+#deck{font-size:13px}#folio{font-size:11px}
+.panel{font-size:13px;gap:8px;padding-block:9px 4px}.buttons,.jumper{width:100%;gap:5px;justify-content:space-between}
+.toggle,.pair button,select{padding:5px 8px}.toggle[aria-pressed=true]::before{content:""}
+.columns,[data-original=no] .columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px}
+.titles .src,.titles .who{display:none}.titles{font-size:13px}
+.line .src,.line .who,aside{grid-column:1/-1}
+.line p{font-size:17px;line-height:1.72}.line .src{font-size:15px}.line .src[lang=en]{font-size:16px}
+.line .who{display:flex;align-items:center;gap:8px}.line{padding-block:10px}
+#guide{gap:8px}#issues{gap:6px}#issues button{padding:4px 9px}
+.line,section{scroll-margin-top:139px}
+h2{font-size:21px}h2 span{font-size:12px}
+}
+@media(max-width:370px){#status,.panel,#jump{font-size:12px}.toggle,.pair button{padding:5px 6px}h1{font-size:25px}}
+@media print{#tools{position:static}.panel,#issues,#books,#end,#progress{display:none}.cover,#folio,#deck{color:black}.illustration{display:none}.line p{font-size:14px}}
+</style>
+<body data-story="en" data-original="yes">
+<div class="bound" id="top">
+<header><div class="brand">DropLingo <span>译文对照读本</span></div>
+<nav id="books" aria-label="选择故事"><button id="story-en">英语篇</button><button id="story-ja">日语篇</button></nav></header>
+<div class="cover"><div class="caption"><div id="folio"></div><h1></h1><p id="deck"></p></div>
+<svg class="illustration light" width="430" height="230" viewBox="0 0 430 230" aria-hidden="true">
+<defs><linearGradient id="beam" x2="1" y2="0"><stop stop-color="#ffe0a0" stop-opacity="0"/><stop offset="1" stop-color="#ffe0a0" stop-opacity=".55"/></linearGradient></defs>
+<circle cx="314" cy="113" r="81" fill="#edbe7e"/><path d="M0 14 276 84V97L0 119Z" fill="url(#beam)"/>
+<g fill="#22565a"><path d="M0 172Q82 157 167 168T430 160V230H0Z"/><path fill="#113c40" d="M98 200Q163 161 212 173L256 151 315 154 344 169 430 155V230H88Z"/></g>
+<path d="M261 170 270 105H298L309 170Z" fill="#f8e6be"/><path d="M267 127H302L304 143H265Z" fill="#ce794d"/>
+<g fill="#103c40"><rect x="264" y="99" width="40" height="9"/><path d="M266 80 284 64 302 80Z"/><rect x="271" y="79" width="26" height="20"/><rect x="279" y="153" width="10" height="19"/></g>
+<rect x="275" y="83" width="18" height="13" fill="#fff9cf"/><path stroke="#103c40" stroke-width="2" d="M284 62V55M284 80V99"/>
+<g fill="none" stroke="#b5d4c8" stroke-width="1.3" opacity=".85"><path d="M178 50q8-4 15 1 7-10 18-9M147 74q5-2 11 0 4-7 12-6M108 179h50M72 190h63M143 207h78M193 216h28M342 192h88M322 201h45"/></g>
+</svg>
+<svg class="illustration film" width="430" height="230" viewBox="0 0 430 230" aria-hidden="true">
+<defs><linearGradient id="frame" x2="1" y2="0"><stop stop-color="#ffe1a1" stop-opacity="0"/><stop offset="1" stop-color="#ffe1a1" stop-opacity=".68"/></linearGradient></defs>
+<circle cx="308" cy="110" r="82" fill="#f4c883"/>
+<path d="M0 31 238 123V149L0 216Z" fill="url(#frame)"/>
+<g fill="#51283f"><path d="M232 111 259 120V151L232 160Z"/><rect x="260" y="108" rx="5" width="88" height="56"/>
+<path d="M282 158H325L334 187H273Z"/>
+<circle cx="281" cy="81" r="24"/><circle cx="332" cy="76" r="30"/></g>
+<g fill="none" stroke="#ffe0ad" stroke-width="9" stroke-dasharray="2 12" stroke-linecap="round"><circle cx="281" cy="81" r="13.37"/><circle cx="332" cy="76" r="17.82"/></g>
+<g stroke="#c88f72" fill="none"><path d="M363 75C375 133 366 190 430 183M196 193H427M110 198H136M154 198H310"/><path stroke-width="4" d="M232 185H369"/></g>
+<circle cx="279" cy="128" r="4" fill="#eb775a"/>
+</svg></div></div>
+<div id="tools"><div class="bound">
+<div class="panel">
+<div class="buttons"><div class="pair" role="group" aria-label="第三幕支线"><button id="route-a"></button><button id="route-b"></button></div>
+<button class="toggle" id="original">显示原文</button><button class="toggle" id="diff">仅看差异</button></div>
+<div class="jumper"><span id="status" aria-live="polite"></span><select id="jump" aria-label="按幕或问题跳转"></select></div>
+</div>
+<div class="columns titles"><span class="who">行号</span><span class="src">原文</span><span class="old">V0.6.1　旧版</span><span class="new">V0.7.0　新版</span></div>
+</div><div id="progress"></div></div>
+<main class="bound">
+<div id="guide"><strong>值得对照</strong><div id="issues"></div></div>
+<p class="caption-note">两版均取自第一轮模型输出。选一条支线连续阅读，行号旁的圆点标出文字或标点有变化的句子。点击问题可查看编辑提示和上下文。</p>
+<div id="cast"></div>
+<article id="book"></article>
+<nav id="end"><button id="back">↑ 回到开头</button><button id="next"></button></nav>
+<footer>DropLingo · 原创故事对照实验　/　正文、人物译名与选项直接取自两版结果，保留换行和变量，斜体标签按效果显示。标题、导读和核对提示由编辑添加。差异统计按所选路线逐条比较，不含独立的人名声明。一轮结果无法单独说明哪版更准确。全页离线可读。</footer>
+</main>
+<script>
+'use strict';
+const stories={"en":{"cast":{"a":["Ada","艾达","艾达"],"k":["Kit","基特","基特"]},"rows":[[6,0,"",null,false,"Ada is my older sister. At work I have to call her Captain.","艾达是我姐姐。工作时我得叫她船长。","艾达是我姐姐。上班时我得叫她船长。"],[7,0,"",null,false,"She says this has nothing to do with the time I glued her boots to the floor.","她说这和我把她靴子粘在地板上那件事没关系。","她说这跟我把她靴子粘在地板上那件事没关系。"],[8,0,"","a",false,"Morning, Kit. Still got the keys?","早啊，基特。钥匙还在吧？","早啊，基特。钥匙还带着呢？"],[9,0,"","k",false,"Both of them. Is there a reason we're stealing our own boat?","两把都在。我们有什么理由偷自己的船吗？","两把都在。我们偷自己的船总得有个理由吧？"],[10,0,"","a",false,"Borrowing. The harbor closes at dusk.","是借。港口天黑就关了。","是借用。港口一到黄昏就关了。"],[11,0,"",null,false,"A letter lay on the wheel, addressed to the two of us in pencil.","舵轮上放着一封信，用铅笔写着收件人是我们俩。","舵轮上放着一封信，用铅笔写着我们俩的名字。"],[12,0,"",null,false,"On the back, a postmark from an island that hadn't had a post office in years.","背面有个邮戳，来自一座已经多年没有邮局的岛。","背面盖着一座岛的邮戳，而那座岛已经好些年没有邮局了。"],[13,0,"","k",false,"Dad's handwriting.","爸爸的字迹。","是爸爸的字迹。"],[14,0,"","a",false,"And his spelling. Poor old Lightouse Point.","还有他的拼写。可怜的老灯塔角。","还有他的拼写。可怜的老灯塔角。"],[15,0,"",null,false,"Our father was a postman, not a pilot. He never learned to read a chart.","我们父亲是邮递员，不是飞行员。他从没学会看海图。","我们的父亲是邮递员，不是飞行员。他从来没学会看海图。"],[16,0,"",null,false,"He could, however, draw every door on the island from memory.","不过，他能凭记忆画出岛上每一扇门。","不过，他能凭记忆画出岛上每一扇门。"],[17,0,"","k",false,"How long has this been sitting in your desk?","这封信在你抽屉里放了多久？","这封信在你抽屉里放了多久了？"],[18,0,"","a",false,"It was delivered this morning.","今早才送到的。","今天早上才送来的。"],[19,0,"","k",false,"By whom?","谁送的？","谁送来的？"],[20,0,"","a",false,"Someone in a yellow coat. They left a message.","一个穿黄色外套的人。对方留了口信。","一个穿黄色外套的人。对方留了句话。"],[21,0,"","a",false,"If you hear 3 short blasts, do not light the beacon.","如果听到3声短鸣，就别点亮信标。","要是你听到3声短促的汽笛，别点亮灯塔。"],[22,0,"","k",false,"That's all?","就这些？","就这些？"],[23,0,"","a",false,"No. They also said you still owe them a jar of jam.","不。对方还说你还欠着他们一罐果酱。","不。对方还说，你还欠着一罐果酱。"],[24,0,"",null,false,"That narrowed it down to half the island.","那范围就缩小到半个岛了。","这一下范围就缩到半个岛了。"],[28,1,"",null,false,"The old ferry took the waves badly. So did I.","这艘旧渡船经不起风浪。我也是。","那艘旧渡船经不起浪。我也一样。"],[29,1,"",null,false,"Ada handed me an enamel mug without looking away from the wheel.","艾达递给我一只搪瓷杯，目光没离开舵轮。","艾达递给我一只搪瓷杯，目光没从舵轮上移开。"],[30,1,"","k",false,"Coffee?","咖啡？","咖啡？"],[31,1,"","a",false,"Something to be sick into.","用来吐的东西。","给你吐用的。"],[32,1,"",null,false,"It was a long crossing.","这趟航程可真够长的。","这趟航程可真够长的。"],[33,1,"",null,false,"By the time we reached the pier, the gulls had gone inland.","等我们到码头时，海鸥已经飞回内陆了。","等我们到码头时，海鸥已经飞到内陆去了。"],[34,1,"",null,false,"The sea had climbed halfway up the steps.","海水已经涨到台阶中段了。","海水已经涨到台阶一半高。"],[35,1,"","k",false,"Where's the post office?","邮局在哪儿？","邮局在哪？"],[36,1,"","a",false,"Under us. Mind the chimney.","就在我们脚下。小心烟囱。","就在我们脚下。当心烟囱。"],[37,1,"",null,false,"The letter was a map after all. Every door had a name beside it.","那封信到底还是一张地图。每扇门旁边都写着名字。","那封信原来真是一张地图。每扇门旁边都写着名字。"],[38,1,"",null,false,"Where our house should have been, Dad had drawn a tiny bird.","本该是我们家的地方，爸爸画了一只小鸟。","本该是我们家的地方，爸爸画了一只小鸟。"],[39,1,"","k",false,"A sparrow?","麻雀？","麻雀？"],[40,1,"","a",false,"Look at the crest, Kit.","看那只鸟的冠羽，基特。","看鸟冠，基特。"],[41,1,"",null,false,"The radio crackled before I could answer.","我还没来得及回答，无线电就响了。","我还没来得及回答，无线电就噼啪响了起来。"],[42,1,"",null,false,"{i}This is Lark. Is anyone still on the old frequency?{/i}","{i}这里是云雀。旧频率上还有人吗？{/i}","{i}这里是云雀。旧频率上还有人吗？{/i}"],[43,1,"","k",false,"I thought Lark was Dad's call sign.","我以为云雀是爸爸的呼号。","我记得云雀是爸爸的呼号。"],[44,1,"","a",false,"So did I.","我也是。","我也记得。"],[45,1,"",null,false,"{i}The children are in the schoolhouse. The road is gone.{/i}","{i}孩子们在校舍里。路已经没了。{/i}","{i}孩子们在校舍里。路已经没了。{/i}"],[46,1,"",null,false,"Ada reached for the handset, then stopped.","艾达伸手去拿话筒，又停住了。","艾达伸手去拿听筒，又停住了。"],[47,1,"","a",false,"That school closed the year you were born.","那所学校在你出生那年就关了。","那所学校在你出生那年就关了。"],[48,1,"","k",false,"And the post office shut down before that. What's one more ghost?","邮局还比那更早就关了。再多一个鬼魂又如何？","邮局比那还早就关了。再多一个幽灵又何妨？"],[49,1,"","a",false,"The school had a bell. Can you get up there and ring it?","学校以前有口钟。你能上去把它敲响吗？","那所学校有口钟。你能上去敲响它吗？"],[53,2,"",null,false,"We tied up at the base of the tower.","我们把船系在了塔基旁。","我们把船系在塔底。"],[54,2,"",null,false,"A notice on the rail read {i}For emergency use only{/i}.","栏杆上的告示写着{i}仅限紧急情况使用{/i}。","栏杆上的告示写着：{i}仅供紧急使用{/i}。"],[55,2,"","k",false,"Does a haunted radio count?","闹鬼的无线电算吗？","闹鬼的无线电台算吗？"],[56,2,"","a",false,"Ask me again when we're dry.","等我们不是湿漉漉的时候再问我。","等我们身上干了再问我。"],[57,2,"",null,false,"There were two ways up to the schoolyard.","上到校园有两条路。","上校园有两条路。"],[59,2,"a",null,true,"Take the stairs","走楼梯","走楼梯"],[60,2,"a",null,false,"A red ribbon ran from the handrail to a little iron gate.","一条红丝带从扶手上垂下来，系到一扇小小的铁门上。","一条红丝带从扶手延伸至一扇小铁门。"],[61,2,"a","k",false,"Someone's been this way.","有人来过这儿。","有人走过这条路。"],[62,2,"a",null,false,"The knot was the sort we used to tie around parcels.","那结是我们从前捆包裹时打的那种。","那结是我们以前用来捆包裹的那种。"],[63,2,"a",null,false,"I undid it. The gate swung open of its own accord.","我解开了它。铁门自己荡开了。","我解开它。铁门自己荡开了。"],[64,2,"a",null,false,"Inside, a scrap of paper fluttered against the bricks.","里面，一张纸片贴着砖墙扑簌作响。","里面的砖墙上，一片纸屑扑扑地颤动。"],[65,2,"a",null,false,"It read {i}Don't let the tide take this one too.{/i}","上面写着{i}别让潮水把这个也带走了。{/i}","上面写着：{i}别让潮水把这个也带走。{/i}"],[66,2,"a",null,false,"I put the red ribbon in my pocket.","我把红丝带放进了口袋。","我把红丝带放进口袋。"],[67,2,"b",null,true,"Take the tunnel","走隧道","走隧道"],[68,2,"b",null,false,"A brass seal lay in the mud at the entrance.","入口的泥地里有一枚黄铜印章。","入口的泥地里躺着一枚黄铜印章。"],[69,2,"b",null,false,"I wiped it on my sleeve and pressed it into the wet clay.","我在袖子上擦了擦它，然后把它按进湿黏土里。","我在袖子上把它擦了擦，然后按进湿泥里。"],[70,2,"b",null,false,"There was the little bird again, this time with a letter in its beak.","那只小鸟又出现了，这次嘴里衔着一封信。","那只小鸟又出现了，这回嘴里衔着一封信。"],[71,2,"b","k",false,"You got here before me, didn't you?","你比我先到这儿了，对吧？","你比我先到的，对吧？"],[72,2,"b",null,false,"A rat stared back at me from the far end.","远处有一只老鼠正盯着我看。","一只老鼠从远端回望着我。"],[73,2,"b",null,false,"There was no point in asking it for directions.","问它路也是白搭。","向它问路也没什么用。"],[74,2,"b",null,false,"I took the brass seal with me.","我随身带上了那枚黄铜印章。","我随身带上了那枚黄铜印章。"],[75,2,"",null,false,"The schoolyard was full of bicycles.","校园里停满了自行车。","校园里停满了自行车。"],[76,2,"",null,false,"Every one of them had a paper name tag tied to the seat.","每辆车的车座上都系着一张姓名纸条。","每辆车的车座上都系着一张纸质名牌。"],[77,2,"",null,false,"The nearest read [guest]. The next one read Kit.","最近的一张写着[guest]。下一张写着基特。","最近的那张写着[guest]。旁边那张写着基特。"],[78,2,"",null,false,"I found Ada's bicycle against the wall, just where she'd left it as a girl.","我在墙边找到了艾达的自行车，就在她小时候停放的地方。","我发现艾达的自行车靠在墙边，正是她小时候停放的位置。"],[79,2,"","k",false,"Captain, are you getting this?","船长，你听见了吗？","船长，你听到了吗？"],[80,2,"","a",false,"Loud and clear. How many children?","听得一清二楚。有多少个孩子？","很清楚。有多少个孩子？"],[81,2,"","k",false,"None that I can see.","我目所能及的地方，一个也没有。","我一个也没看见。"],[82,2,"",null,false,"I pulled the bell rope.","我拉动了铃绳。","我拉响了钟绳。"],[83,2,"",null,false,"Instead of a clang, I heard a click.","没有听到叮当声，我听到的是咔哒一声。","我听到的不是钟声，而是一声咔嗒。"],[87,3,"",null,false,"Somewhere below me, a tape began to turn.","在我下方的某处，一盘磁带开始转动。","在我下方的某个地方，一盘磁带开始转动。"],[88,3,"",null,false,"{i}This is Lark. Is anyone still on the old frequency?{/i}\nA pause. The scrape of a chair.","{i}这里是云雀。还有人守着旧频率吗？{/i}\n停顿。椅子刮擦的声音。","{i}这里是云雀。还有人守着旧频率吗？{/i}\n一阵停顿。椅子刮擦的声响。"],[89,3,"",null,false,"Then a voice I knew much better.","接着是一个我熟悉得多的声音。","接着是一个我熟悉得多的声音。"],[90,3,"",null,false,"{i}That's enough, love. The last boat's away. You can stop now.{/i}","{i}够了，亲爱的。最后一艘船已经开走了。你可以停下来了。{/i}","{i}够了，亲爱的。最后一班船已经走了。你可以停下了。{/i}"],[91,3,"","k",false,"That was Dad.","那是爸爸。","那是爸爸。"],[92,3,"","a",false,"The second voice, yes.","第二个声音，是的。","对，第二个声音。"],[93,3,"",null,false,"For the first time in my life I could put a face to the bird on the envelopes.","我这辈子第一次能把信封上那只鸟和一张脸对上号。","我生平第一次能把信封上那只鸟和一个面孔对上号。"],[94,3,"",null,false,"Our mother was Lark.","我们的母亲就是云雀。","我们的母亲就是云雀。"],[95,3,"",null,false,"She'd spent the night of the flood calling for help until every child was safe.","洪水那晚，她整夜都在呼救，直到每个孩子都平安。","洪水那晚，她一直呼叫求援，直到每个孩子都平安无事。"],[96,3,"",null,false,"Even the two who had slept through the whole thing.","连那两个从头睡到尾的也是。","连那两个从头睡到尾的也是。"],[97,3,"","k",false,"Why send us back here now?","为什么现在又把我们叫回这里？","为什么现在把我们送回来？"],[98,3,"",null,false,"The foghorn answered. One short blast. Another. Then a third.","雾号回应了。一声短鸣。又一声。接着是第三声。","雾号作了回答。短鸣一声。又一声。然后第三声。"],[99,3,"",null,false,"My hand was already on the beacon switch.","我的手已经按在信标开关上。","我的手已经按在信标开关上了。"],[100,3,"","a",false,"Kit. Remember the message.","基特。记得那条讯息。","基特。记得那条消息。"],[101,3,"",null,false,"The beacon stayed dark.","信标依旧暗着。","信标依然暗着。"],[102,3,"",null,false,"A row of little lights appeared on the water. Not boats. Windows.","水面出现一排小小的灯光。不是船。是窗户。","水面上出现了一排小灯。不是船。是窗户。"],[103,3,"",null,false,"For a moment the whole village shone beneath us.","有那么一刻，整个村庄都在我们下方亮了起来。","有那么一瞬间，整个村子在我们下方亮了起来。"],[104,3,"",null,false,"A woman in a yellow coat stood on the pier, holding a flashlight to a sheet of glass.","一个穿黄色外套的女人站在码头上，把一只手电筒对着玻璃片。","一个穿黄色外套的女人站在码头上，把一支手电照在一块玻璃上。"],[105,3,"","a",false,"You can come down now. She's got the projector working.","你现在可以下来了。她把放映机修好了。","你现在可以下来了。她把放映机弄好了。"],[106,3,"","k",false,"Was this your idea?","这是你的主意？","这是你的主意？"],[107,3,"","a",false,"Hers. Dad did the drawings before he died.","她的主意。图是爸爸去世前画的。","她的。爸爸去世前画的图。"],[108,3,"",null,false,"I ran all the way down to the pier.","我一路跑下码头。","我一路跑到码头。"],[109,3,"","k",false,"Mum, about that jam...","妈，那个果酱……","妈，关于那罐果酱……"],[110,3,"",null,false,"She held out an empty jar. I took it in both hands.","她递过来一个空罐子。我双手接住了。","她递过来一个空罐子。我用双手接了过去。"],[111,3,"",null,false,"On the way home Ada let me steer.","回家的路上，艾达让我掌舵。","回家的路上，艾达让我掌舵。"],[112,3,"","k",false,"Captain?","船长？","船长？"],[113,3,"","a",false,"We're off duty.","我们现在下班了。","我们现在下班了。"],[114,3,"",null,false,"Just like that, she was my big sister again.","就这样，她又变回了我姐姐。","就这样，她又变回了我的姐姐。"],[115,3,"","k",false,"Ada, do you think she knows what we did to those boots?","艾达，你觉得她知道我们那双靴子干了什么吗？","艾达，你觉得她知道我们拿那双靴子干了什么吗？"],[116,3,"","a",false,"We?","我们？","我们？"],[117,3,"",null,false,"For the rest of the crossing I kept my eyes on the horizon.","余下的航程里，我一直盯着地平线。","剩下的航程里，我一直盯着海平线。"]],"issues":[[14,"少了一个字母","第 13 行认出父亲的笔迹，下一句笑他把 Lighthouse 拼成了 Lightouse，漏了一个 h。两版都写“老灯塔角”，中文里看不出哪里拼错了。",13],[23,"谁欠谁果酱","第 20 行只说有一位穿黄外套的人。旧版把 them 译成“他们”，容易让人想到多人。新版省去这个代词，避开了人数问题，也没点明果酱欠给谁。第 109 行，基特才向妈妈提起果酱。",109],[41,"无线电的杂音","第 41 行的 crackled 写出了无线电的杂音。旧版只说“响了”，新版的“噼啪响了起来”让人听见信号里的动静。第 55 行，基特又拿这部无线电闹鬼开玩笑。",55],[43,"云雀是谁","第 43 行的 I thought 是基特先前的想法。旧版“我以为”给后面的反转留了余地。新版改为“我记得”，下一句也说“我也记得”，两人显得更笃定。第 94 行才揭晓云雀的身份。",94],[82,"钟响了吗","第 49 行提到学校的钟。第 82 行原文只说拉绳，旧版写“拉动了铃绳”。新版的“钟绳”呼应了前文，但“拉响了”又多写了结果。下一句明说只有咔嗒声。",83],[101,"三声短鸣","第 21 行的口信和第 99、101 行都用 beacon。旧版三处都是“信标”，新版先说“灯塔”，后来又用“信标”。两版都保留了口信的条件和结果。三声短鸣过后，信标依然暗着。",21],[115,"谁粘了靴子","第 7 行基特说“我”把姐姐的靴子粘在地板上。旧版结尾的“我们那双靴子干了什么”像是靴子闯了祸。新版“我们拿那双靴子干了什么”让姐姐那句“我们？”有了着落。",7]]},"ja":{"cast":{"m":["澪","澪","澪"],"r":["律","律","律"]},"rows":[[6,0,"",null,false,"弟の律から、十年ぶりに葉書が届いた。","弟弟律寄来了一张明信片，时隔十年。","弟弟律寄来一张明信片，时隔十年了。"],[7,0,"",null,false,"宛名は「澪様」。ずいぶん他人行儀だ。","收件人写着「澪様」。还真是见外。","收件人写着“澪様”。真是够见外的。"],[8,0,"",null,false,"裏には映画の題名と、今夜の上映時刻しか書いてなかった。","背面只写了电影片名和今晚的放映时间。","背面只写了电影名称和今晚的放映时间。"],[9,0,"",null,false,"切手の代わりに、古い入場券が貼ってある。","贴着旧入场券，代替了邮票。","没贴邮票，贴的是一张旧入场券。"],[10,0,"",null,false,"仕方ないから、駅前の映画館まで文句を言いに行った。","没办法，只好去站前的电影院，找他抱怨几句。","没办法，只好去站前的电影院找他兴师问罪。"],[11,0,"","r",false,"あ、お客さん。もう閉館ですよ。","啊，客人。已经闭馆了哦。","啊，客人。已经闭馆了哦。"],[12,0,"","m",false,"呼びつけておいて、それはないでしょう。","把我叫来，还这么说话，不合适吧。","把我叫来又说这种话，说不过去吧。"],[13,0,"","r",false,"なんだ、澪さんか。","搞什么，是澪さん啊。","什么啊，是澪さん啊。"],[14,0,"","m",false,"いつから私を名前で呼ぶようになったの？","你什么时候开始直呼我名字的？","你从什么时候开始直呼我的名字的？"],[15,0,"","r",false,"受付では皆さん平等に、って教わったから。","在接待处学到的，来了都是客，大家一视同仁。","因为在检票台学到的，对所有客人一视同仁嘛。"],[16,0,"",null,false,"律は笑いもせずに、もぎり台の下から小さな缶を出した。","律没笑，从检票台下掏出一个小罐子。","律没有笑，从检票台底下拿出一个小罐子。"],[17,0,"",null,false,"蓋に、父の字で「最終回」とある。","盖子上有父亲的字迹，写着「最终场」。","盖子上是父亲的笔迹，写着“最终场”。"],[18,0,"","m",false,"これ、お父さんの映画？","这个，是父亲的电影？","这是爸爸拍的电影？"],[19,0,"","r",false,"またそれ。父は監督じゃないよ。","又来了。父亲又不是导演。","又来了。父亲又不是导演。"],[20,0,"","m",false,"録音係だったんでしょ。覚えてるわよ。","是做录音的吧。我记得哦。","是录音员吧。我记得哦。"],[21,0,"","r",false,"じゃ、映写室の約束も覚えてる？","那放映室的约定，你也还记得？","那放映室的约定，你也记得？"],[22,0,"","m",false,"赤いランプが消えるまで、絶対に扉を開けないこと。","红灯熄灭之前，绝对不要开门。","红灯熄灭之前，绝对不能开门。"],[23,0,"",null,false,"律がようやく笑った。","律终于笑了。","律终于露出了笑容。"],[27,1,"",null,false,"昔は土曜日になると、母がここへ連れてきてくれた。","以前每到星期六，母亲就会带我来这里。","以前每到星期六，母亲就会带我来这里。"],[28,1,"",null,false,"私たちが座るのはいつも一番後ろの席。","我们总是坐在最后一排。","我们总是坐在最后一排的座位上。"],[29,1,"",null,false,"映画が終わる頃には母の姿はなく、父が迎えに来た。","电影快结束时母亲就不见了，父亲会来接我。","电影快放完时，母亲就不见了身影，来接我的是父亲。"],[30,1,"",null,false,"どこで何をしていたのか、聞いたことはなかった。","她去了哪里、做了什么，我从来没问过。","她去了哪里、在做些什么，我从来没有问过。"],[31,1,"","r",false,"その缶、開けてみて。","那个罐子，打开看看。","把那个罐子打开看看吧。"],[32,1,"",null,false,"中に入っていたのは、フィルムじゃなくて鍵だった。","里面装的不是胶片，而是一把钥匙。","里面装着的不是胶片，而是一把钥匙。"],[33,1,"","m",false,"一本だけ？","只有一把？","只有一把？"],[34,1,"","r",false,"二本あっても、扉は一つだよ。","就算有两把，门也只有一扇。","就算有两把，门也还是只有一扇啊。"],[35,1,"",null,false,"入口のポスターには、見覚えのある横顔が印刷されていた。","入口的海报上印着一张似曾相识的侧脸。","入口处的海报上，印着一张似曾相识的侧脸。"],[36,1,"",null,false,"「出演　[guest]商店街の皆さん」","“出演　[guest]商店街的各位”","“出演　[guest]商店街的各位”"],[37,1,"","m",false,"この子、律に似てない？","这孩子，不就是律吗？","这孩子，是不是有点像律？"],[38,1,"","r",false,"よく見なよ。右の膝、絆創膏が貼ってあるだろ。","看仔细点。右边的膝盖上贴着创可贴吧。","看仔细点。右边的膝盖上还贴着创可贴呢。"],[39,1,"",null,false,"私だ。自転車の練習をして、側溝に落ちた夏の。","是我。那个练自行车摔进水沟的夏天。","那是我。练习骑自行车，掉进水沟的那个夏天。"],[40,1,"","m",false,"撮ってたなら助けてくれればよかったのに。","既然都拍下来了，当时就该帮一把啊。","既然在拍，当时就该帮帮我啊。"],[41,1,"","r",false,"助けたよ。僕が。","帮了哦。我。","我帮了啊。是我帮的。"],[42,1,"","m",false,"そうだっけ。","是吗？","是吗？"],[43,1,"","r",false,"そのお礼に、アイスを買ってくれるって話だった。","作为答谢，说好要买冰淇淋给我的。","说是为了答谢，要请我吃冰激凌的。"],[44,1,"",null,false,"何を忘れても、そういうことだけは忘れない。","别的什么都忘了，唯独这种事忘不掉。","不管忘了什么，这种事倒是从来不会忘。"],[45,1,"",null,false,"ふと、天井の向こうで何かが転がる音がした。","忽然，天花板那头传来什么东西滚动的声音。","忽然，天花板那边传来什么东西滚动的声音。"],[49,2,"","m",false,"上に誰かいるの？","上面有人吗？","上面有人吗？"],[50,2,"","r",false,"さあ。音だけじゃ、上か下かも分からないよ。","谁知道呢。光听声音，连在上面还是下面都分不清啊。","谁知道呢。光听声音，连在上面还是在下面都分不清。"],[51,2,"",null,false,"律は切符を2枚ちぎって、私の手に載せた。","律撕下2张票，放在我手上。","律撕下2张票，放到我手上。"],[52,2,"","r",false,"開演まで、もう少しあるから。","离开演还有点时间呢。","离开演还有一会儿呢。"],[54,2,"a",null,true,"屋上へ行く","去屋顶","去屋顶"],[55,2,"a",null,false,"物干し竿に青い傘が一本、逆さにぶら下がっていた。","晾衣杆上倒挂着一把蓝伞。","晾衣竿上倒挂着一把蓝色的伞。"],[56,2,"a",null,false,"骨の間から、丸いガラス玉が落ちてきた。","从伞骨之间掉下一颗圆形玻璃珠。","一颗圆形玻璃珠从伞骨间落了下来。"],[57,2,"a",null,false,"こん、と鳴って、排水口の手前で止まった。","“咚”地响了一声，停在排水口前。","咚的一声，在排水口前停住了。"],[58,2,"a","m",false,"さっきの音、これか。","刚才的声音，就是这个啊。","刚才那声音，原来是这个啊。"],[59,2,"a",null,false,"柄に油性ペンで私の名前が書いてある。","伞柄上用油性笔写着我的名字。","伞柄上用油性笔写着我的名字。"],[60,2,"a",null,false,"澪の「澪」が、雨の字だけやたらと大きい。","澪的“澪”字里，只有雨字头写得特别大。","澪的「澪」，只有雨字头大得格外显眼。"],[61,2,"a",null,false,"青い傘を畳んで、階段を下りた。","收起蓝伞，下了楼梯。","我把蓝伞收起来，下了楼梯。"],[62,2,"b",null,true,"地下へ行く","去地下","去地下"],[63,2,"b",null,false,"古い客席が積まれた部屋で、白い手袋を見つけた。","在堆着旧座椅的房间里，我找到了一只白手套。","在堆放着旧座椅的房间里，我找到一只白手套。"],[64,2,"b",null,false,"指先に小さな穴が開いている。","指尖破了一个小洞。","指尖上破了个小洞。"],[65,2,"b","m",false,"これじゃ、指紋がついちゃうよ。","这样会留下指纹的。","这样会留下指纹的。"],[66,2,"b",null,false,"箱の底で、空のリールが一つ転がった。","箱子底下滚出了一只空胶片盘。","箱子底部滚出一个空胶片盘。"],[67,2,"b",null,false,"床が傾いているらしい。","地板似乎是倾斜的。","地板似乎有些倾斜。"],[68,2,"b",null,false,"壁際まで転がるのを見届けてから、私は腰を上げた。","看着它一直滚到墙边，我站起身来。","我眼看着它滚到墙边，才站起身来。"],[69,2,"b",null,false,"白い手袋は受付に届けることにした。","我决定把白手套送到前台。","我决定把白手套送到前台。"],[70,2,"",null,false,"客席に戻ると、非常灯以外の明かりが消えていた。","回到观众席时，除应急灯外的灯都熄了。","回到观众席时，除了应急灯以外的灯都已经熄了。"],[71,2,"",null,false,"一番後ろの席だけ、きれいに埃が払ってある。","只有最后一排的座位，被仔细拂去了灰尘。","只有最后一排的座位，灰尘被掸得干干净净。"],[72,2,"","m",false,"もう一人のお客さんは？","另一位客人呢？","另一位客人呢？"],[73,2,"","r",false,"遅れて来るんだって。","说是会晚点来。","说是会晚点来。"],[74,2,"",null,false,"律が通路を駆けていく。","律奔过通道。","律沿着通道跑了过去。"],[75,2,"",null,false,"その背中が消えるのと同時に、映写室の小窓が光った。","那道背影消失的同时，放映室的小窗亮了起来。","就在那道背影消失的同时，放映室的小窗亮了。"],[79,3,"",null,false,"スクリーンに、まだ舗装されていない駅前の道が映った。","银幕上映出了尚未铺路的站前街道。","银幕上，映出了一条还没铺好的站前道路。"],[80,3,"",null,false,"小さな私が、補助輪の外れた自転車を押している。","小小的我推着卸掉辅助轮的自行车。","小小的我，正推着一辆卸了辅助轮的自行车。"],[81,3,"",null,false,"その後ろから、もっと小さな男の子が走ってきた。","身后，一个更小的男孩跑了过来。","从后面，一个更小的男孩跑了过来。"],[82,3,"",null,false,"「姉ちゃん、そこ、溝！」","「姐姐，那里有沟！」","「姐姐，那里有沟！」"],[83,3,"",null,false,"客席のどこかで、誰かが吹き出した。","观众席的某处，有人笑出了声。","观众席的某处，有人噗嗤笑了出来。"],[84,3,"",null,false,"映像がぶれて、地面ばかりになった。","画面晃了一下，只剩下了地面。","影像晃了一下，只剩下地面。"],[85,3,"",null,false,"画面は真っ暗なのに、音だけが続いている。","画面一片漆黑，只有声音还在继续。","画面一片漆黑，却只有声音还在继续。"],[86,3,"",null,false,"{i}澪、泣かなくていいよ。もう一回、頭からやろう。{/i}","{i}澪，不用哭。从头再来一遍吧。{/i}","{i}澪，不用哭。再来一次，从头开始。{/i}"],[87,3,"",null,false,"低くて、少しかすれた声。","低沉、略带沙哑的声音。","低沉、略带沙哑的声音。"],[88,3,"",null,false,"ずっと父がそう言ってくれたんだと思っていた。","我一直以为，那是父亲每次对我说的话。","我一直以为，那是爸爸在这么对我说。"],[89,3,"",null,false,"でも、父の声じゃなかった。","但那不是父亲的声音。","可是，那不是爸爸的声音。"],[90,3,"",null,false,"今も入口のところで、同じ声がしている。","现在入口处，也响着同样的声音。","此刻在入口处，同一个声音又响了起来。"],[91,3,"","r",false,"姉ちゃん、おかえり。","姐姐，你回来啦。","姐姐，你回来啦。"],[92,3,"","m",false,"……遅いよ、律。","……太慢了，律。","……太慢了，律。"],[93,3,"","r",false,"お互い様だろ。","彼此彼此吧。","彼此彼此吧。"],[94,3,"",null,false,"エンドロールに、父の名前が出た。録音の欄だ。","片尾字幕上出现了父亲的名字。在录音栏目里。","片尾字幕上，出现了爸爸的名字。在录音那一栏。"],[95,3,"",null,false,"その次に出た名前を見て、私はようやく気がついた。","看到紧接着出现的名字，我终于意识到了。","看到紧接着出现的名字，我终于察觉到了。"],[96,3,"",null,false,"土曜日、映写室の小窓から手を振ってくれた、あの映写技師は、母だった。","星期六从放映室的小窗向我挥手的那个放映员，是母亲。","星期六从那间放映室的小窗朝我挥手的，那个放映技师，是妈妈。"],[97,3,"","m",false,"じゃあ、今日は誰が回してるの？","那今天是谁在放？","那今天是谁在转胶片？"],[98,3,"",null,false,"弟が黙って後ろを指さした。","弟弟默默指了指后面。","弟弟默默往身后指了指。"],[99,3,"",null,false,"赤いランプがまだ点いている。","红色的灯还亮着。","红灯还亮着。"],[100,3,"",null,false,"ノブにかけた手を、そっと離した。","我轻轻松开搭在门把手上的手。","我搭在门把手上的手轻轻松开了。"],[101,3,"",null,false,"長い長いフィルムの端が、からからと音を立てて止まった。","长长的胶片末端发出咔啦咔啦的响声，停了下来。","长长的胶片的末端咔哒咔哒地响着，停了下来。"],[102,3,"",null,false,"ランプが消えた。","灯灭了。","灯灭了。"],[103,3,"",null,false,"扉を開けるより早く、向こうから声がした。","还没等我开门，对面就传来了声音。","还没等开门，对面就传来了声音。"],[104,3,"",null,false,"「澪、今日は最後まで起きてたのね」","“澪，今天你一直醒到最后了呢。”","「澪，今天你一直醒到最后呢。」"],[105,3,"",null,false,"昔と同じ、少し得意そうな顔だった。","那神情和以前一样，带着点得意。","和从前一样，是一副有点得意的神情。"],[106,3,"","m",false,"お母さん、もう一回、頭からやろうよ。","妈妈，从头再放一遍吧。","妈妈，再从头放一遍吧。"],[107,3,"",null,false,"後ろで律が小さく咳払いをした。","身后，律小声咳了一下。","身后律轻轻清了清嗓子。"],[108,3,"","r",false,"その前に、十年分の利子がついたアイスの話をしようか。","在那之前，先聊聊那份欠了十年分利钱的冰淇淋吧。","在那之前，先来说说那支带了十年份利息的冰淇淋吧。"],[109,3,"",null,false,"私は財布を開けた。","我打开了钱包。","我打开了钱包。"],[110,3,"",null,false,"どうやら、もう一度くらいは帰ってこないといけないらしい。","看来，我至少还得再回来一趟。","看来，至少还得回来一趟。"]],"issues":[[18,"爸爸的电影","第 18 行的「お父さんの映画」没明说父亲担任什么职务。旧版保留“父亲的电影”，新版用了“爸爸拍的电影”，把猜测说得更具体。弟弟提醒姐姐爸爸没当导演，姐姐接着说他负责录音。",19],[33,"钥匙的量词","第 32 行揭晓罐子里装的是钥匙。接着的「一本」「二本」都省略了物品名。两版都用“一把”“两把”，让读者能接上这段问答。",32],[37,"像律，还是律","第 37 行「律に似てない？」问长得像不像律。旧版“不就是律吗？”猜的是身份。新版“是不是有点像律？”保留了相貌比较。第 39 行澪才认出海报上的孩子是自己。",39],[44,"谁还记得","第 41 行律强调帮忙的人是自己，接着提到姐姐答应请他吃冰淇淋。第 44 行旁白没有点明是谁还记得。两版都省略了主语，新版“不管忘了什么”也保留了原文的让步语气。",41],[88,"谁的声音","第 88 行「ずっと」说的是澪一直这样以为。旧版写成“父亲每次对我说的话”，多出反复说过的意思。新版把“一直”留给澪的想法，随后第 89 行推翻她对声音的猜测。",89],[99,"红灯的约定","第 22 行约定红灯熄灭前绝对不开门。第 99 行灯还亮着，澪松开了门把手。接下来先是胶片停下、灯灭，门还没开，对面就传来声音。两版都保住了这段顺序。",22],[108,"十年的利息","第 43 行律提起儿时约定，第 108 行又开玩笑讨利息。原文两处都说「アイス」。旧版沿用“冰淇淋”，新版从“冰激凌”换成“冰淇淋”。两种写法都能懂，前后统一更容易看出他惦记的是同一笔账。",43]]}};
+const meta={
+ en:['01','英语','旧频率上的云雀','一封盖着海岛邮戳的信，一艘赶在黄昏前出港的旧渡船。',['走楼梯','走隧道'],['黄昏前出港','旧频率','通往校园的路','雾中的灯光']],
+ ja:['02','日语','最后一场电影','十年后，澪凭一张没有邮票的明信片，回到站前的旧电影院。',['上屋顶','去地下'],['迟来的明信片','最后一排','开演之前','片尾字幕']]};
+const $=id=>document.getElementById(id);
+const el=(tag,cls='',text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
+const mark=(id,pressed)=>$(id).setAttribute('aria-pressed',String(pressed));
+const branches={en:'a',ja:'a'};
+let lang='en',changed=false,original=true,current='top';
+function rich(cls,s){
+ const p=el('p',cls);if(cls==='src')p.lang=lang;
+ let dest=p;
+ for(const part of s.split(/(\{\/?i\})/g)){
+   if(part==='{i}'||part==='{/i}'){
+     const marker=el('span','',part);marker.hidden=true;p.append(marker);
+     if(part==='{i}'){dest=el('em');p.append(dest)}else dest=p;
+   }else dest.append(document.createTextNode(part));
+ }
+ return p;
+}
+function anchor(){
+ const top=$('tools').getBoundingClientRect().bottom;
+ return [...document.querySelectorAll('.line')].find(e=>e.getBoundingClientRect().bottom>top)?.id||current;
+}
+function remember(){
+ const hash='#'+[lang,branches[lang],Number(changed),Number(original),current].join('-');
+ try{history.replaceState(null,'',hash)}catch(e){location.hash=hash}
+}
+function jump(id,scroll=true){
+ let n=$(id)||$('top');
+ current=n.id;
+ document.querySelector('.focused')?.classList.remove('focused');
+ document.querySelector('#book aside')?.remove();
+ if(n.classList.contains('line')){
+  n.classList.add('focused');
+  const issue=stories[lang].issues.find(i=>'s'+i[0]===current||'s'+i[3]===current);
+  if(issue){
+   const note=el('aside'),to=('s'+issue[0]===current?issue[3]:issue[0]);
+   const link=el('button','','对照 L'+to+' ↗');link.onclick=()=>go('s'+to);
+   note.append(el('strong','','核对 · '+issue[1]),document.createTextNode(issue[2]),link);
+   n.append(note)
+  }
+ }
+ if(scroll)n.scrollIntoView({block:'start'});
+ remember();
+}
+function go(id){
+ if(id.startsWith('s')||id.startsWith('act'))changed=false;
+ render(id);
+}
+function render(id='top',scroll=true){
+ const [index,label,title,deck,routes,acts]=meta[lang];
+ const story=stories[lang];
+ document.body.dataset.story=lang;document.body.dataset.original=original?'yes':'no';
+ document.title=title+' · DropLingo V0.6.1 与 V0.7.0 译文对照';
+ document.querySelector('h1').textContent=title;
+ $('deck').textContent=deck;
+ $('folio').textContent='STORY '+index+'  /  '+label+'篇 · 四幕';
+ for(const k of ['en','ja'])mark('story-'+k,k===lang);
+ for(const [i,b] of ['a','b'].entries()){
+   mark('route-'+b,branches[lang]===b);$('route-'+b).textContent=routes[i];
+ }
+ mark('original',original);mark('diff',changed);
+ $('next').textContent='换一篇 · '+meta[lang==='en'?'ja':'en'][2]+' →';
+ const rows=story.rows.filter(r=>!r[2]||r[2]===branches[lang]);
+ const differences=rows.filter(r=>r[6]!==r[7]);
+ const shown=changed?differences:rows;
+ $('status').textContent='本线 '+rows.length+' 条 · '+differences.length+' 处差异';
+ $('cast').replaceChildren();
+ for(const actor of Object.values(story.cast)){
+   const label=el('div','actor');
+   actor.forEach((s,i)=>label.append(el('span',['src','old','new'][i],s)));$('cast').append(label);
+ }
+ $('issues').replaceChildren();$('book').replaceChildren();
+ $('jump').replaceChildren(new Option('跳至幕或问题','top'));
+ const chapters=el('optgroup');chapters.label='连续阅读';
+ const checks=el('optgroup');checks.label='核对译文';
+ for(const [i,name] of acts.entries()){
+   const list=shown.filter(r=>r[1]===i);
+   chapters.append(new Option((i+1)+' · '+name,'act'+i));
+   if(!list.length)continue;
+   const section=el('section');section.id='act'+i;
+   const h=el('h2');h.append(el('i','',String(i+1).padStart(2,'0')),document.createTextNode(name),el('span','',list.length+(changed?' 处差异':' 条')));
+   section.append(h);
+   for(const [line,,branch,speaker,choice,src,old,fresh] of list){
+     const n=el('div','line columns'+(old!==fresh?' changed':'')+(choice?' choice':''));
+     n.id='s'+line;
+     const who=el('div','who'),number=el('button','','L'+line);
+     number.setAttribute('aria-label','定位第 '+line+' 行');
+     number.onclick=()=>go(n.id);who.append(number);
+     const actor=story.cast[speaker];
+     if(actor)who.append(document.createTextNode(actor[1]===actor[2]?actor[2]:actor[1]+' → '+actor[2]));
+     if(choice)who.append(document.createTextNode('选择'));
+     n.append(who,rich('src',src),rich('old',old),rich('new',fresh));section.append(n);
+   }
+   $('book').append(section);
+ }
+ for(const [n,name] of story.issues){
+   const btn=el('button','',name);btn.id='check'+n;btn.onclick=()=>go('s'+n);$('issues').append(btn);
+   checks.append(new Option(name+' · L'+n,'s'+n));
+ }
+ $('jump').append(chapters,checks);
+ if(id.startsWith('s')&&!$(id))id=shown.find(r=>r[0]>=+id.slice(1))?.[0]||shown.at(-1)?.[0]||'top';
+ if(typeof id==='number')id='s'+id;
+ jump(id,scroll);
+}
+function choose(k){lang=k;changed=false;render()}
+for(const k of ['en','ja'])$('story-'+k).onclick=()=>choose(k);
+for(const b of ['a','b'])$('route-'+b).onclick=()=>{
+ const id=anchor(),isEarly=$('tools').getBoundingClientRect().top>0;
+ branches[lang]=b;
+ render(isEarly?'top':(stories[lang].rows.some(r=>'s'+r[0]===id&&r[2])?'act2':id));
+};
+$('original').onclick=()=>{
+ const id=anchor();original=!original;
+ render($('tools').getBoundingClientRect().top>0?'top':id);
+};
+$('diff').onclick=()=>{
+ const id=anchor();changed=!changed;
+ render($('tools').getBoundingClientRect().top>0?'top':id);
+};
+$('back').onclick=()=>jump('top');
+$('next').onclick=()=>choose(lang==='en'?'ja':'en');
+$('jump').onchange=()=>go($('jump').value);
+addEventListener('scroll',()=>{$('progress').style.width=Math.min(100,Math.max(0,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))+'%'},{passive:true});
+const found=location.hash.match(/^#(en|ja)-([ab])-([01])-([01])-(top|act[0-3]|s\d+)$/);
+if(found){lang=found[1];branches[lang]=found[2];changed=found[3]==='1';original=found[4]==='1';current=found[5]}
+const quick=location.hash.match(/^#(en|ja)-(\d+)$/);
+if(quick){lang=quick[1];current='s'+quick[2];branches[lang]=stories[lang].rows.find(r=>'s'+r[0]===current)?.[2]||'a'}
+render(current,current!=='top');
+</script>
+</body>
+</html>
