@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { bridge, type Bridge, type Game, type Task } from './bridge'
+import { bridge, type Bridge, type Game, type NativeChinese, type Task } from './bridge'
 import App from './App'
 import { initialOptions } from './Modes'
 
@@ -74,6 +74,102 @@ function mount(changes: Partial<Bridge> = {}) {
   render(<App api={api} />)
   return { user: userEvent.setup(), drop: (src = game.path) => act(async () => onDrop(src)), translate, analyze }
 }
+
+const chinese: NativeChinese = {
+  status: 'likely', language: 'schinese', storyTotal: 1200, storyMatched: 1199, storyTranslated: 1193,
+  stringsMatched: 16, stringsTranslated: 13, empty: 1, unchanged: 2, hasSwitch: true, hasFont: true, limited: false,
+}
+function localized(changes: Partial<NativeChinese> = {}, canLaunch = true): Game {
+  return { ...warning, compatibility: {
+    ...warning.compatibility!, canLaunch, nativeChinese: { ...chinese, ...changes },
+  } }
+}
+
+it('prioritizes playing the existing Chinese translation until an explicit choice, distinct from model consent', async () => {
+  const launchGame = vi.fn().mockResolvedValue(undefined)
+  const { user, drop, analyze, translate } = mount({ getSettings: configured, scan: async () => localized(), launchGame })
+  await drop()
+  expect(screen.getByText('检测到较完整的中文翻译')).toBeVisible()
+  expect(screen.getByText('DropLingo 补丁').parentElement).toHaveTextContent('未安装')
+  expect(screen.queryByText('尚未汉化')).toBeNull()
+  expect(screen.queryByRole('button', { name: '开始汉化' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '整作估算' })).toBeNull()
+  expect(launchGame).not.toHaveBeenCalled()
+  await user.click(button('启动游戏'))
+  expect(launchGame).toHaveBeenCalledTimes(1)
+  expect(await screen.findByText(/已启动游戏/)).toBeVisible()
+  await user.click(button('查看详情'))
+  const evidence = screen.getByRole('region', { name: '中文识别依据' })
+  expect(evidence).toHaveTextContent(/schinese/)
+  expect(evidence).toHaveTextContent(/1,199 \/ 1,200/)
+  expect(evidence).toHaveTextContent(/含汉字.*1,193/)
+  expect(evidence).toHaveTextContent(/16.*13/)
+  expect(evidence).toHaveTextContent(/空译文.*1.*原译相同.*2/)
+  expect(evidence).toHaveTextContent(/语言切换入口.*字体/)
+  await user.click(button('关闭'))
+  await user.click(button('仍要翻译'))
+  await user.click(button('质量'))
+  await user.click(button('AI 分析游戏'))
+  const consent = screen.getByRole('dialog', { name: '确认预检提示' })
+  expect(consent).toHaveTextContent('检测到较完整的中文翻译')
+  expect(consent).toHaveTextContent('已排除 2 个冲突键')
+  await user.click(button('取消'))
+  expect(analyze).not.toHaveBeenCalled()
+  expect(translate).not.toHaveBeenCalled()
+  await drop()
+  expect(button('仍要翻译')).toBeVisible()
+})
+
+it('offers the folder for a directory scan without API access, keeping offline patch installation available', async () => {
+  const openFolder = vi.fn().mockResolvedValue(undefined)
+  const { user, drop } = mount({ scan: async () => localized({}, false), openFolder })
+  await drop()
+  expect(screen.queryByRole('button', { name: '启动游戏' })).toBeNull()
+  await user.click(button('打开游戏目录'))
+  expect(openFolder).toHaveBeenCalledTimes(1)
+  await user.click(button('补丁管理'))
+  expect(await screen.findByRole('button', { name: '导入补丁' })).toBeEnabled()
+})
+
+it.each([
+  ['partial', '检测到部分中文翻译'],
+  ['unknown', '发现中文资源，完整性未知'],
+] as const)('shows %s before translation and avoids claiming coverage without a story denominator', async (status, label) => {
+  const { user, drop, translate } = mount({ getSettings: configured, scan: async () => localized({
+    status, storyTotal: 0, storyMatched: 0, storyTranslated: 0, limited: true, hasSwitch: false, hasFont: false,
+  }) })
+  await drop()
+  expect(screen.getByText(label)).toBeVisible()
+  await user.click(button('兼容性详情'))
+  const evidence = screen.getByRole('region', { name: '中文识别依据' })
+  expect(evidence).toHaveTextContent(/无法.*剧情/)
+  expect(evidence).toHaveTextContent('上限')
+  expect(evidence).not.toHaveTextContent(/0 \/ 0|%/)
+  await user.click(button('关闭'))
+  await user.click(button('开始汉化'))
+  expect(screen.getByRole('dialog')).toHaveTextContent(label)
+  await user.click(button('取消'))
+  expect(translate).not.toHaveBeenCalled()
+})
+
+it('keeps native translations separate from installed patches and resumable tasks', async () => {
+  const scan = vi.fn().mockResolvedValueOnce({ ...localized(), installed: true })
+    .mockResolvedValueOnce({ ...localized(), tasks: [{ ...expert, options: initialOptions('fast') }] })
+    .mockResolvedValueOnce({ ...game, compatibility: { ...game.compatibility, nativeChinese: { ...chinese, status: 'none' } } })
+  const { user, drop } = mount({ getSettings: configured, scan })
+  await drop()
+  expect(screen.getByText('DropLingo 补丁').parentElement).toHaveTextContent('已安装')
+  expect(screen.getByText('检测到较完整的中文翻译')).toBeVisible()
+  expect(button('卸载汉化')).toBeEnabled()
+  await user.click(button('重新汉化'))
+  expect(screen.getByRole('dialog')).toHaveTextContent('检测到较完整的中文翻译')
+  await user.click(button('取消'))
+  await drop()
+  expect(button('继续汉化')).toBeEnabled()
+  await drop()
+  expect(screen.getByText('未发现中文翻译')).toBeVisible()
+  expect(button('开始汉化')).toBeEnabled()
+})
 
 it('refreshes compatibility with the latest offline lookup report on an imported patch', async () => {
   const translationState = {

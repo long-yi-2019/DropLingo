@@ -158,6 +158,79 @@ screen hud():
 }
 
 #[test]
+fn init_prefix_preserves_screen_scope_without_filtering_dialogue_by_name() {
+    for prefix in ["", "init ", "init -501 ", "init 12 ", "init +2 "] {
+        check(
+            &format!(
+                r#"{prefix}screen settings(
+    current=None,
+):
+    style_prefix "radio"
+    variant "small"
+    if current:
+        frame:
+            background "gui/panel.png"
+            id "window"
+            text "Music Volume"
+            textbutton _("Return") action Return()
+    else:
+        add "gui/splash.png"
+        input id "input"
+        text "small"
+label start:
+    variant "small"
+    style_prefix "radio"
+    "gui/panel.png"
+    menu:
+        "Return":
+            pass
+"#
+            ),
+            &[
+                (10, Interface, None, "Music Volume"),
+                (11, Interface, None, "Return"),
+                (15, Interface, None, "small"),
+                (17, Dialogue, Some("variant"), "small"),
+                (18, Dialogue, Some("style_prefix"), "radio"),
+                (19, Narration, None, "gui/panel.png"),
+                (21, Choice, None, "Return"),
+            ],
+        );
+    }
+}
+
+#[test]
+fn init_prefix_keeps_configuration_out_of_say_and_preserves_marked_strings() {
+    check(
+        r##"init -1 style slider is default:
+    thumb "gui/slider/[prefix_]thumb.png"
+    color "#000"
+    font "Example.ttf"
+init 2 transform fade_in:
+    block:
+        "demo.png"
+init image rain:
+    "rain.png"
+init +3 python:
+    helper = _("Keep me")
+init -1:
+    screen grouped():
+        layout "subtitle"
+        text _("Title")
+init -1 define friend = Character("June")
+label start:
+    friend "Hello!"
+"##,
+        &[
+            (11, Interface, None, "Keep me"),
+            (15, Interface, None, "Title"),
+            (16, Character, Some("friend"), "June"),
+            (18, Dialogue, Some("friend"), "Hello!"),
+        ],
+    );
+}
+
+#[test]
 fn ignores_non_player_strings_and_returns_to_script_after_dedent() {
     check(
         r#"# _("comment")

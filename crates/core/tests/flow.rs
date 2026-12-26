@@ -40,6 +40,35 @@ fn includes(s: &Scan, yes: &[&str], no: &[&str]) {
     }
 }
 #[test]
+fn init_prefix_shares_the_normal_screen_flow_and_table_semantics() {
+    let s = scan(&[(
+        "ui.rpy",
+        r#"init -501 screen popup(
+        caption, amount
+):
+    style_prefix "panel"
+    vbox:
+        text caption
+        text "[amount]"
+        text _("Existing")
+init 10 translate None strings:
+    old "Existing"
+    new "已有"
+label start:
+    show screen popup("Found an apple", 3)
+    "Back to the story"
+"#,
+    )]);
+    includes(
+        &s,
+        &["Found an apple", "[amount]", "Back to the story"],
+        &["panel", "Existing", "已有"],
+    );
+    assert_eq!(s.excluded, ["Existing"]);
+    assert_eq!(s.flow.translation_state(None).skipped, 1);
+}
+
+#[test]
 fn killed_definitions_scopes_and_branch_joins() {
     let s = scan(&[(
         "story.rpy",
