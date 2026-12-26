@@ -12,7 +12,7 @@
   <a href="#翻译模式">三种模式</a> ·
   <a href="#查漏译">查漏译</a> ·
   <a href="docs/guide.md">玩家手册</a> ·
-  <a href="CHANGELOG.md">v0.8.8</a>
+  <a href="CHANGELOG.md">v0.9.0</a>
 </p>
 
 | 《夜班列车》 · 原版 | 安装简中补丁后 |
@@ -34,9 +34,11 @@
 
 ## 快速开始
 
-**Windows x64**　从仓库的 **Releases** 下载便携包 `DropLingo-0.8.8-windows-x64.zip`，完整解压，运行 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。若仓库还没有发行附件，可[从源码构建](docs/development.md#从源码开发)。
+**Windows x64**　从仓库的 **Releases** 下载便携包 `DropLingo-0.9.0-windows-x64.zip`，完整解压，运行 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。若仓库还没有发行附件，可[从源码构建](docs/development.md#从源码开发)。
 
 > **已经有 `.dlpatch`？** 退出游戏，把补丁拖进[主窗口](docs/images/home.png)，选好游戏，核对版本和匹配条数后安装。全程离线，不用配置 API。也可以[导出补丁、恢复备份或卸载](docs/guide.md#离线安装和分享补丁)。
+
+**游戏可能已经有中文。** 先拖入游戏，无需密钥。发现较完整的中文时，DropLingo 会[建议你先打开游戏](docs/verification/v0.9.0/offer.png)。到语言菜单里切换中文，可能一次模型请求都用不上。点「仍要翻译」可以查看三档模式，发送游戏文本前仍需确认。[了解判断依据与两款游戏的实测结果](docs/verification/v0.9.0/README.md)
 
 ### 用自己的模型翻译
 

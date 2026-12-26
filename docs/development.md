@@ -9,6 +9,7 @@
 | 做到哪了，下一项是什么 | [路线图与功能清单](../ROADMAP.md) |
 | 如何扫描、翻译、检查和撤回 | [系统设计、界面交互图和任务流程图](architecture.md) |
 | 如何比较提示词、复测游戏 | [翻译质量评测](quality.md) |
+| 如何核对界面配置、已有中文和旧补丁 | [V0.9.0 回归](verification/v0.9.0/README.md) |
 | 如何复测类型分析、误过滤和动态提示 | [V0.8.8 回归](verification/v0.8.8/README.md) |
 | 如何复测变量查找、路径分析和离线修复 | [V0.8.7 回归](verification/v0.8.7/README.md) |
 | 如何验证任务、通知、背包和增量补译 | [V0.8.6 回归](verification/v0.8.6/README.md) |
@@ -83,12 +84,12 @@ npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fu
 node scripts/test-desktop.mjs
 node scripts/test-desktop.mjs --distributions --modes
 python scripts/package.py
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --lookups
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --integrity
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --sharing
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --refusals
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --calibration
-node scripts/test-desktop.mjs dist/DropLingo-0.8.8-windows-x64/DropLingo.exe --repair
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --lookups
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --integrity
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --sharing
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --refusals
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --calibration
+node scripts/test-desktop.mjs dist/DropLingo-0.9.0-windows-x64/DropLingo.exe --repair
 ```
 
 最后六条命令需先把 ZIP 解压到同名目录。`--integrity` 验证自动回放、确认后补译一条和重新检查。`--repair` 验证服务熔断倒计时、自动修复与手动补译。`--calibration` 验证查看估算、取消试译、预算内校准、正式续传和无重复安装。`--refusals` 通过本机模拟服务验证默认表保护、付费前取消、拒译、离线修正和补丁重建。`--sharing` 使用本地 Rust 编译的标记程序验证启动按钮，使用离线词典验证导出导入。
