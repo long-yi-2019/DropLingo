@@ -244,6 +244,9 @@ fn judge(job: &Job, path: &Path, mut out: File, client: OpenAiTranslator) -> Res
             .ok_or("缺少盲评批次标识。")?;
         let data = blind_question(&q, index)?;
         let result = if job.arm == "judge-091" {
+            if data["candidates"].as_array().map(Vec::len) != Some(2) {
+                return Err("双向评审只接受两组候选。".into());
+            }
             client.assess_scene(data)?
         } else {
             client.assess(data)?
@@ -292,7 +295,10 @@ fn check_scores(rows: &[Value], n: usize) -> Result<(), String> {
     let mut seen = std::collections::HashSet::new();
     let err = "评分条目不完整、编号重复或超出范围。";
     if rows.len() != n {
-        return Err(err.into());
+        return Err(format!(
+            "评审应返回 {n} 组候选总分，实际返回 {} 组。",
+            rows.len()
+        ));
     }
     for row in rows {
         let id = row["id"].as_u64().ok_or(err)?;

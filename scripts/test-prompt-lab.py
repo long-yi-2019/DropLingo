@@ -35,7 +35,7 @@ class Handler(BaseHTTPRequestHandler):
             result = {"world": self.world, "terms": []}
         elif content['task'] == 'judge':
             assert not {'model','arm','version'} & set(content['scene'])
-            result = {"scores":[{"id":c['id'],"values":[7,7,8,8,9],"reason":"模拟接口"}
+            result = {"scores":[{"id":c['id'],"values":[7,7,8,8,9],"reason":"模拟接口","severe":[]}
                                 for c in content['scene']['candidates']]}
         else:
             # Identity keeps all placeholders intact. Never used as quality evidence.
@@ -104,6 +104,13 @@ def exercise(tmp, url):
         assert db.execute('SELECT count(*),sum(input+output) FROM requests').fetchone()==(7,3850)
         assert db.execute("SELECT sum(cached) FROM requests").fetchone()==(7*256,)
     assert json.loads((tmp/'scores.jsonl').read_text(encoding='utf8'))['reviewId']==question['reviewId']
+    rc, error = invoke("judge-091", "pairs.jsonl", questions=str(f), ledger=str(tmp/"pair.db"))
+    assert not rc,error
+    rubric = calls[-1][0]
+    assert "恰好两项" in rubric and "不逐行评分" in rubric
+    example = json.loads(rubric[rubric.index('{"scores":'):].rstrip("。"))
+    assert [v["id"] for v in example["scores"]] == [0, 1]
+    assert all(len(v["values"]) == 5 and v["severe"] == [] for v in example["scores"])
     rc, error = invoke('game','dictionary.json',game='tests/games/hello',count=None,
                        limits={"calls":60,"tokens":500000},ledger=str(tmp/'full.db'))
     assert not rc,error
