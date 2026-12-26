@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import App from './App'
@@ -105,6 +105,55 @@ it('surfaces the only compatible unfinished mode and waits for explicit resume',
   expect(analyze).not.toHaveBeenCalled()
   expect(await screen.findByRole('alert')).toHaveTextContent(/网络.*继续汉化/)
   expect(button('继续汉化')).toBeEnabled()
+})
+
+it('selects the only unfinished mode after a failed initial read recovers, without starting it', async () => {
+  const translate = vi.fn<Bridge['translate']>()
+  const { user, drop } = mount({
+    scan: async () => ({ ...game, tasks: [], tasksUnavailable: true }),
+    tasks: async () => [progress],
+    translate,
+  })
+  await drop()
+  expect(button('开始汉化')).toBeDisabled()
+  await user.click(button('重试读取'))
+  expect(button('质量')).toHaveAttribute('aria-pressed', 'true')
+  expect(button('继续汉化')).toBeEnabled()
+  expect(translate).not.toHaveBeenCalled()
+})
+
+it('preserves an explicit mode selection when retrying the initial task read', async () => {
+  const { user, drop } = mount({
+    scan: async () => ({ ...game, tasks: [], tasksUnavailable: true }),
+    tasks: async () => [progress],
+  })
+  await drop()
+  await user.click(button('专家'))
+  await user.click(button('重试读取'))
+  expect(button('专家')).toHaveAttribute('aria-pressed', 'true')
+  await waitFor(() => expect(button('进入专家工作区')).toBeEnabled())
+  expect(button('质量')).toHaveTextContent(/已保存.*21/)
+})
+
+it('keeps settings locked until saved tasks are checked against the new model', async () => {
+  let loaded!: (tasks: Task[]) => void
+  const pending = new Promise<Task[]>(resolve => { loaded = resolve })
+  const { user, drop } = mount({
+    scan: async () => ({ ...game, tasks: [progress] }),
+    tasks: () => pending,
+  })
+  await drop()
+  expect(button('继续汉化')).toBeEnabled()
+  await user.click(button('设置'))
+  await user.type(screen.getByLabelText('模型名称'), '-new')
+  await user.click(button('保存设置'))
+  expect(screen.getByLabelText('模型名称')).toBeDisabled()
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('dialog', { name: '模型设置' })).toBeVisible()
+  await act(async () => loaded([{ ...progress, compatible: false }]))
+  expect(screen.queryByRole('dialog', { name: '模型设置' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '继续汉化' })).toBeNull()
+  expect(screen.getByText(/模型已变化/)).toBeVisible()
 })
 
 it('leaves the choice to the player when more than one saved mode can resume', async () => {

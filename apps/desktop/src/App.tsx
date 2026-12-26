@@ -36,7 +36,9 @@ export default function App({ api }: { api: Bridge }) {
   const [cancelling, setCancelling] = useState(false)
   const [pace, setPace] = useState<Pace>()
   const [reuse, setReuse] = useState(true)
-  const [mode, setMode] = useState<Mode>('fast')
+  // Keep the fallback provisional if the initial task read failed.
+  const [selectedMode, setMode] = useState<Mode>()
+  const mode = selectedMode ?? 'fast'
   const [quality, setQuality] = useState<QualityDraft>()
   const [expert, setExpert] = useState<Task>()
   const [operation, setOperation] = useState<'分析游戏' | '打开工作区' | '更新记录' | '读取补丁' | '隔离检查菜单和开场'>()
@@ -96,7 +98,7 @@ export default function App({ api }: { api: Bridge }) {
       const scanned = await api.scan(path, progress => {
         if (listening) setView({ kind: 'scanning', progress })
       })
-      if (!completed) setMode(initialMode(scanned))
+      if (!completed) setMode(scanned.tasksUnavailable ? undefined : initialMode(scanned))
       // Keep the explicitly selected EXE across rescans.
       selectedPath.current = path
       setView({ kind: 'ready', game: scanned })
@@ -172,6 +174,7 @@ export default function App({ api }: { api: Bridge }) {
       const usage = loaded[0]?.usage ?? await api.getUsage().catch(() => target.usage)
       const updated = { ...target, tasks: loaded, usage, tasksUnavailable: false,
         warnings: target.warnings.filter(text => !text.startsWith('无法读取本地任务。')) }
+      setMode(selected => selected ?? initialMode(updated))
       setView({ kind: 'ready', game: updated })
       if (expert) setExpert(updated.tasks.find(t => t.options.mode === 'expert'))
       return updated

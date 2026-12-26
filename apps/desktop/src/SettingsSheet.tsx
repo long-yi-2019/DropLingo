@@ -17,7 +17,7 @@ type Props = {
   mode: Mode
   draftSource?: string
   onForget: () => void
-  onSave: (settings: Settings) => void
+  onSave: (settings: Settings) => Promise<void>
   onDismiss: () => void
 }
 
@@ -47,7 +47,7 @@ export function SettingsSheet({ api, openBudget, settings, game, mode, draftSour
     if (settings.policy || Object.values(fields).some(Boolean)) input.policy = policy
     try {
       if (mode === 'save') {
-        onSave(await api.saveSettings(input))
+        await onSave(await api.saveSettings(input))
       } else {
         await api.testConnection(input)
         setFeedback({ ok: true, text: '连接成功，模型已返回有效译文。' })
