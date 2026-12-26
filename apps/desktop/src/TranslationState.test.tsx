@@ -32,6 +32,96 @@ const report = (translationState?: TranslationState) =>
 const section = () => screen.getByRole('region', { name: '翻译状态分析' })
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
+const numeric = {
+  file: 'stats.rpy', line: 5, source: '[coins]', kind: 'skip' as const, valueType: '整数',
+  origin: '数值运算', reason: '只显示金币数量', candidates: [],
+}
+const inferred: TranslationState = {
+  ...state, sites: 12, unknown: 3, unverified: 1, covered: 9, missing: 0, ineffective: 0, repairable: 0,
+  skipped: 1, risks: 1, findings: [
+    numeric,
+    { file: 'combat.rpy', line: 27, source: '[result]', kind: 'risk', valueType: '整数或文本',
+      origin: '战斗分支', reason: '未命中时会显示原文', candidates: ['MISS', '<b>Blocked</b>'] },
+    { file: 'guild.rpy', line: 32, source: '[badge]', kind: 'review', valueType: '枚举',
+      origin: '任务奖励', reason: '需要核对代号', candidates: ['A', 'B'] },
+  ],
+}
+
+it('separates inferred outcomes from raw paths and shows one evidence group at a time', async () => {
+  const user = userEvent.setup()
+  render(report({ ...inferred, checked: false, covered: 0 }))
+  expect(section()).toHaveTextContent(/查找译文 6.*直接显示 2.*混合路径 1.*未知 3/)
+  for (const label of ['可能漏译 1', '无需翻译 1', '待核实 1']) expect(section()).toHaveTextContent(label)
+  expect(section()).not.toHaveTextContent(/缺少译文|MISS|coins|badge/)
+  const risk = button(/查看可能漏译/)
+  await user.click(risk)
+  expect(risk).toHaveAttribute('aria-expanded', 'true')
+  const details = within(section()).getByRole('list', { name: '可能漏译依据' })
+  for (const detail of ['combat.rpy', '第 27 行', '[result]', '整数或文本', '战斗分支', '未命中时会显示原文', 'MISS', '<b>Blocked</b>']) {
+    expect(details).toHaveTextContent(detail)
+  }
+  await user.click(button(/查看无需翻译/))
+  expect(risk).toHaveAttribute('aria-expanded', 'false')
+  expect(section()).not.toHaveTextContent('MISS')
+  expect(section()).toHaveTextContent('只显示金币数量')
+  await user.click(button(/查看待核实/))
+  expect(section()).toHaveTextContent('需要核对代号')
+  await user.click(button(/查看分析详情/))
+  expect(section()).toHaveTextContent(example.source)
+  expect(section()).not.toHaveTextContent('[badge]')
+})
+
+it('distinguishes a static risk from a confirmed missing key or a repair request', () => {
+  const integrity = { ...checks, translationState: inferred }
+  expect(status(integrity)).toBe('有提示')
+  expect(status({ ...checks, translationState: { ...inferred, risks: 0, skipped: 2 } })).toBe('抽查通过')
+  render(<IntegritySheet api={bridge} game={{ ...installed, integrity }} mode={null}
+    settings={null} dismiss={vi.fn()} update={vi.fn()} />)
+  for (const label of ['已匹配译文 9', '可能漏译 1', '缺少译文 0', '待核实 1', '可能未生效 0', '无需翻译 1']) {
+    expect(section()).toHaveTextContent(label)
+  }
+  expect(section()).not.toHaveTextContent('查找译文 6')
+  expect(screen.queryByRole('button', { name: /自动.*复测/ })).toBeNull()
+  expect(screen.getByText('回放中的疑似漏译')).toBeInTheDocument()
+})
+
+it('pages through evidence samples while retaining the backend counts', async () => {
+  const user = userEvent.setup()
+  const findings = Array.from({ length: 21 }, (_, i) => ({ ...numeric, source: '[count' + i + ']' }))
+  render(report({ ...inferred, sites: 39, unknown: 30, skipped: 30, risks: 0, unverified: 0, findings }))
+  expect(section()).toHaveTextContent('无需翻译 30')
+  expect(screen.queryByRole('button', { name: /查看可能漏译/ })).toBeNull()
+  expect(button(/查看无需翻译/)).toHaveTextContent('示例 21 条')
+  await user.click(button(/查看无需翻译/))
+  expect(section()).toHaveTextContent('[count0]')
+  expect(section()).not.toHaveTextContent('[count20]')
+  await user.click(button('下一页'))
+  expect(section()).toHaveTextContent('[count20]')
+  expect(section()).not.toHaveTextContent('[count0]')
+  await user.click(button('上一页'))
+  expect(section()).toHaveTextContent('[count0]')
+})
+
+it('clarifies how the previously unknown paths were classified without inventing counts for older reports', () => {
+  const { rerender } = render(report({ ...inferred, checked: false }))
+  expect(section()).toHaveTextContent('未知位置中')
+  rerender(report({ ...state, checked: false }))
+  expect(section()).not.toHaveTextContent(/未知位置中|待核实|可能漏译|无需翻译/)
+})
+
+it('shows only the proposed lookup edits during local repair confirmation', async () => {
+  const user = userEvent.setup()
+  const integrity = { ...checks, translationState: { ...inferred, covered: 8, ineffective: 1, repairable: 1 } }
+  render(<IntegritySheet api={bridge} game={{ ...installed, integrity }} mode={null}
+    settings={null} dismiss={vi.fn()} update={vi.fn()} />)
+  await user.click(button(/查看可能漏译/))
+  expect(section()).toHaveTextContent('MISS')
+  await user.click(button('自动修复并复测'))
+  expect(section()).not.toHaveTextContent('MISS')
+  expect(section()).toHaveTextContent(example.after)
+  expect(button('确认修复 1 处')).toBeEnabled()
+})
+
 it('shows pre-install evidence without treating unverified positions as missing translations', () => {
   const { rerender } = render(report({ ...state, checked: false }))
   expect(section()).toHaveTextContent(/10 处.*查找译文 6.*直接显示 2.*混合路径 1.*未知 1/)
@@ -115,4 +205,9 @@ it('discards stale local and paid actions after a failed repair and requires a f
   expect(inspectIntegrity).toHaveBeenCalledWith('expert')
   expect(section()).toHaveTextContent('可能未生效 2')
   expect(screen.queryByRole('button', { name: /自动.*复测/ })).toBeNull()
+})
+
+it('explains when a known direct-display code joins the unknown set', () => {
+  render(report({ ...inferred, checked: false, unverified: 2 }))
+  expect(section()).toHaveTextContent(/未知 3 处.*直接显示的代号 1 处/)
 })

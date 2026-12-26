@@ -158,9 +158,14 @@ export type Forecast = Estimate & {
   remaining: number
 }
 export type Calibration = { batches: number; tokens: number; requests: number }
+export type DisplayFinding = {
+  file: string; line: number; source: string; kind: 'skip' | 'risk' | 'review'
+  valueType: string; origin: string; reason: string; candidates: string[]
+}
 export type TranslationState = {
   sites: number; lookup: number; raw: number; mixed: number; unknown: number
   checked: boolean; covered: number; ineffective: number; missing: number; unverified: number
+  skipped?: number; risks?: number; findings?: DisplayFinding[]
   repairable: number; repaired: number
   examples: {
     file: string; line: number; source: string; state: 'raw' | 'lookup' | 'mixed' | 'unknown'

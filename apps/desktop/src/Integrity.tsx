@@ -13,7 +13,7 @@ export function status(r: Integrity) {
   if (r.missingKeys || p?.missing || r.repairable || verified?.repairable || verified?.missing) return '待处理'
   if (!p) return '未回放'
   if (!p.complete || !p.menu || !p.opening || !p.layouts) return '部分验证'
-  return r.unmatched || p.italic || verified?.ineffective ? '有提示' : '抽查通过'
+  return r.unmatched || p.italic || verified?.ineffective || verified?.risks ? '有提示' : '抽查通过'
 }
 
 function Item({ title, detail, state }: { title: string, detail: string, state: 'good' | 'warn' | 'unknown' }) {
@@ -100,7 +100,7 @@ export function IntegritySheet({ api, game, mode, settings, dismiss, update }: {
               p.input ? '已到输入框' : '', p.dialogue ? '已到对白' : '', !p.complete ? '回放未完成' : ''].filter(Boolean).join(' · ')} />
           <Item title="实际中文字形" state={p.missing || p.italic ? 'warn' : p.layouts ? 'good' : 'unknown'}
             detail={'观察到 ' + p.layouts + ' 次中文排版，缺字 ' + p.missing + ' 个，斜体 ' + p.italic + ' 处。' + (p.missingChars ? '缺字示例「' + p.missingChars + '」' : '')} />
-          <Item title="疑似漏译" state={r.unmatched || r.repairable ? 'warn' : p.layouts ? 'good' : 'unknown'}
+          <Item title="回放中的疑似漏译" state={r.unmatched || r.repairable ? 'warn' : p.layouts ? 'good' : 'unknown'}
             detail={'可自动补译 ' + r.repairable + ' 条，另有 ' + r.unmatched + ' 条需核对，可能含名称、动态文字或受保护的条目。'} />
         </>}
       </ul>

@@ -1,10 +1,41 @@
 import { useState } from 'react'
 import { ChevronRight, Wrench } from 'lucide-react'
-import type { TranslationState } from './bridge'
+import type { DisplayFinding, TranslationState } from './bridge'
 import { Button } from './components/ui/button'
 import { cn } from './lib/utils'
 
 const paths = { lookup: '查找译文', raw: '直接显示', mixed: '混合路径', unknown: '未知' }
+const labels = { risk: '可能漏译', skip: '无需翻译', review: '待核实', examples: '分析详情' }
+const pageSize = 20
+
+function Evidence({ entries, title }: { entries: DisplayFinding[], title: string }) {
+  const [start, setStart] = useState(0)
+  return <>
+    <ol key={start} tabIndex={0} aria-label={title + '依据'}
+      className="mt-1 max-h-64 divide-y overflow-y-auto rounded-lg border bg-card px-3 text-xs leading-5 wrap-anywhere">
+      {entries.slice(start, start + pageSize).map(({ file, line, source, valueType, origin, reason, candidates }, index) => (
+        <li key={index} className="space-y-1 py-2.5">
+          <p className="text-muted-foreground"><bdi>{file}</bdi> · 第 {line} 行</p>
+          <p dir="auto" className="whitespace-pre-wrap font-mono text-[13px]">{source}</p>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 [&>dt]:text-muted-foreground">
+            <dt>类型</dt><dd>{valueType}</dd>
+            <dt>来源</dt><dd>{origin}</dd>
+            <dt>依据</dt><dd>{reason}</dd>
+            {!!candidates.length && <>
+              <dt>候选原文</dt>
+              <dd>{candidates.map((text, i) => <p key={i} dir="auto" className="whitespace-pre-wrap">{text}</p>)}</dd>
+            </>}
+          </dl>
+        </li>
+      ))}
+    </ol>
+    {entries.length > pageSize && <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs">
+      <Button variant="ghost" size="sm" disabled={!start} onClick={() => setStart(start - pageSize)}>上一页</Button>
+      {start / pageSize + 1} / {Math.ceil(entries.length / pageSize)}
+      <Button variant="ghost" size="sm" disabled={start + pageSize >= entries.length} onClick={() => setStart(start + pageSize)}>下一页</Button>
+    </div>}
+  </>
+}
 
 function Examples({ entries, preview }: { entries: TranslationState['examples'], preview: boolean }) {
   if (!entries.length) return null
@@ -34,15 +65,43 @@ type Actions = {
   disabled: boolean
 }
 
+function Details({ findings = [], examples, checked, risks, skipped, unverified }: TranslationState) {
+  const [open, setOpen] = useState<keyof typeof labels>()
+  if (!findings.length && !examples.length) return null
+  const totals = { risk: risks, skip: skipped, review: unverified, examples: undefined }
+  const groups = ['risk', 'skip', 'review', 'examples'] as const
+  return <div className="mt-2 border-t pt-1">
+    {groups.map(kind => {
+      const entries = kind === 'examples' ? [] : findings.filter(e => e.kind === kind)
+      const size = kind === 'examples' ? examples.length : entries.length
+      if (!size) return null
+      const expanded = open === kind
+      const sample = size < (totals[kind] ?? 0)
+      return <div key={kind}>
+        <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? undefined : kind)}
+          className="flex w-full items-center gap-1 py-1 font-medium text-primary">
+          <ChevronRight className={cn('size-4', expanded && 'rotate-90')} />
+          {expanded ? '收起' : '查看'}{labels[kind]}（{sample && '示例 '}{size.toLocaleString()} 条）
+        </button>
+        {expanded && (kind === 'examples'
+          ? <Examples entries={examples} preview={checked} />
+          : <Evidence entries={entries} title={labels[kind]} />)}
+      </div>
+    })}
+  </div>
+}
+
 export function TranslationStateReport({ data, actions }: { data?: TranslationState, actions?: Actions }) {
-  const [open, setOpen] = useState(false)
   if (!data?.sites) return null
-  const { checked, examples } = data
-  const counts = checked
-    ? [['已匹配译文', data.covered, 'text-emerald-700'], ['可能未生效', data.ineffective, 'text-amber-700'],
-      ['缺少译文', data.missing, 'text-destructive'], ['待核实', data.unverified, 'text-muted-foreground']] as const
-    : [['查找译文', data.lookup, 'text-primary'], ['直接显示', data.raw, 'text-amber-700'],
-      ['混合路径', data.mixed, 'text-amber-700'], ['未知', data.unknown, 'text-muted-foreground']] as const
+  const { checked, examples, skipped, risks } = data
+  const typed = skipped !== undefined && risks !== undefined
+  const counts: [string, number, string][] = []
+  if (checked) counts.push(['已匹配译文', data.covered, 'text-emerald-700'], ['可能未生效', data.ineffective, 'text-amber-700'],
+    ['缺少译文', data.missing, 'text-destructive'])
+  if (typed) counts.push([labels.risk, risks, 'text-amber-700'], [labels.skip, skipped, 'text-emerald-700'])
+  if (checked || typed) counts.push([labels.review, data.unverified, 'text-muted-foreground'])
+  else counts.push([paths.lookup, data.lookup, 'text-primary'], [paths.raw, data.raw, 'text-amber-700'],
+    [paths.mixed, data.mixed, 'text-amber-700'], [paths.unknown, data.unknown, 'text-muted-foreground'])
   const preview = checked && data.repairable > 0
   const confirming = preview && actions?.confirming
   const repairs = confirming ? examples.filter(e => e.before && e.after) : []
@@ -51,26 +110,28 @@ export function TranslationStateReport({ data, actions }: { data?: TranslationSt
       <h3 className="font-semibold">翻译状态分析</h3>
       <span className="text-xs text-muted-foreground">{data.sites.toLocaleString()} 处显示位置</span>
     </div>
-    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 tabular-nums">
+    {!checked && typed && <>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
+        查找译文 {data.lookup.toLocaleString()} · 直接显示 {data.raw.toLocaleString()} · 混合路径 {data.mixed.toLocaleString()} · 未知 {data.unknown.toLocaleString()}
+      </p>
+      {skipped + risks + data.unverified > data.unknown &&
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">下方分类包括未知 {data.unknown.toLocaleString()} 处和直接显示的代号 {(skipped + risks + data.unverified - data.unknown).toLocaleString()} 处。</p>}
+      {data.unknown > 0 && skipped + risks + data.unverified === data.unknown &&
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">在未知位置中，按变量类型和来源进一步判断。</p>}
+    </>}
+    <dl className={cn('mt-2 grid gap-y-1.5 tabular-nums', typed && !checked ? 'grid-cols-3 gap-x-2' : 'grid-cols-2 gap-x-4')}>
       {counts.map(([title, value, color]) =>
-        <div className="flex flex-wrap justify-between gap-x-1" key={title}>
+        <div className={cn('flex flex-wrap justify-between gap-x-1', typed && !checked && 'flex-col gap-y-0.5')} key={title}>
           <dt>{title}</dt> <dd className={cn('font-medium', value ? color : 'text-muted-foreground')}>{value.toLocaleString()}</dd>
         </div>)}
     </dl>
     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-      {checked
-        ? '已核对当前补丁。部分变量可能直接显示原文，即使译表中已有译文。'
-        : '按脚本中的显示路径统计。安装补丁后可在完整性检查中核对译文。'}
+      {checked ? '已核对当前补丁。' : '安装补丁后可在完整性检查中核对译文。'}
+      {!!risks && '可能漏译的内容需在游戏中确认。'}
+      {checked && !!data.ineffective && '部分变量可能直接显示原文，即使译表中已有译文。'}
     </p>
     {checked && data.repaired > 0 && <p className="mt-2 font-medium text-emerald-800">已修复 {data.repaired.toLocaleString()} 处</p>}
-    {!confirming && examples.length > 0 && <div className="mt-2 border-t pt-2">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 font-medium text-primary">
-        <ChevronRight className={cn('size-4', open && 'rotate-90')} />
-        {open ? '收起' : '查看'}分析详情（{examples.length} 条）
-      </button>
-      {open && <Examples entries={examples} preview={checked} />}
-    </div>}
+    {!confirming && <Details {...data} />}
     {preview && <div className="mt-3 border-t pt-3">
       <p className="font-medium">可自动修复 {data.repairable.toLocaleString()} 处{!actions && '，请打开“完整性检查”。'}</p>
       {actions && (confirming ? <>
