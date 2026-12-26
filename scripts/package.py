@@ -34,11 +34,7 @@ def main():
     config = json.loads((DESKTOP / "tauri.conf.json").read_text(encoding="utf-8"))
     if config["version"] != match[1]:
         raise ValueError("Desktop and CLI versions must match")
-    readme, marker, _ = (ROOT / "README.md").read_text(encoding="utf-8").partition(
-        "<!-- source-only -->"
-    )
-    if not marker:
-        raise ValueError("README is missing the source-only boundary")
+    guide = (ROOT / "docs/guide.md").read_text(encoding="utf-8")
     output = ROOT / "dist"
     output.mkdir(exist_ok=True)
     name = f"DropLingo-{match[1]}-windows-x64.zip"
@@ -55,7 +51,7 @@ def main():
                 bundle.write(sdk / filename, "replay/sdk/" + filename)
             for filename in FILES:
                 bundle.write(RUNTIME / filename, "worker/" + filename)
-            bundle.writestr("README.md", readme.rstrip() + "\n")
+            bundle.writestr("README.md", guide)
             for sample in SAMPLES:
                 bundle.write(ROOT / sample, sample)
             # Include only our named sample files, never test tooling, saves or logs.

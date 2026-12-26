@@ -26,6 +26,9 @@ def check(archive):
                          "worker/PYTHON-LICENSE.txt", "worker/UNRPYC-LICENSE.txt"):
             if not (root / filename).is_file():
                 raise RuntimeError(f"Missing desktop file {filename}")
+        guide = (ROOT / "docs/guide.md").read_text(encoding="utf-8")
+        if (root / "README.md").read_text(encoding="utf-8") != guide:
+            raise RuntimeError("The portable README must match the offline player guide")
         for name, expected in (
             ("NotoSansSC-Regular.otf", "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9"),
             ("OFL.txt", "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"),
