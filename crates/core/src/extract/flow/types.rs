@@ -329,7 +329,7 @@ impl<'a> Engine<'a> {
             Value::Unknown if p.paths.constants.contains_key(&id) => Domain::atom(BOOL),
             Value::Text(s, _) | Value::Pattern(s, _) => Domain::literal(s),
             Value::Typed(Op::Input) => Domain::atom(USER),
-            Value::Typed(Op::Strip(inner)) => {
+            Value::Typed(Op::Strip(inner)) | Value::Transform(_, inner) => {
                 let d = self.eval(*inner, next, &[]);
                 if d.only(USER) {
                     d

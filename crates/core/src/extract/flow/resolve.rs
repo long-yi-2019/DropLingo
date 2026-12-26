@@ -247,6 +247,13 @@ impl Walker<'_> {
                 next.push(key.clone());
                 self.walk(*base, &next, bindings, out);
             }
+            Value::AppendedRow(index, field, item) => {
+                if let [rest @ .., Key::At(0) | Key::Each, Key::Field(k), selection] = keys {
+                    if k == field && (*selection == Key::At(*index) || *selection == Key::Each) {
+                        self.walk(*item, rest, bindings, out);
+                    }
+                }
+            }
             Value::Items(ids) => match keys.split_last() {
                 Some((Key::Each, rest)) => self.union(ids, rest, bindings, out),
                 Some((Key::FromEnd(i), rest)) => self.walk(
@@ -329,6 +336,17 @@ impl Walker<'_> {
                         let saved = self.conditions.clone();
                         // Different screen calls select whole argument tuples,
                         // not independently chosen values of each parameter.
+                        // Re-evaluate formal guards (e.g. a role selecting text
+                        // vs. an image) against the same argument tuple.
+                        let formal = saved.predicates().filter(|f|matches!(p.values.get(f.symbol),Some(Value::Parameter(owner,_)) if owner==name)).cloned();
+                        if !self.feasible(formal, &[call], out)
+                            || p.paths.nodes.get(&call).is_some_and(|guards| {
+                                !self.feasible(guards.iter().cloned(), bindings, out)
+                            })
+                        {
+                            self.conditions = saved;
+                            continue;
+                        }
                         match self.conditions.add(paths::Fact::call(f.invocation, call)) {
                             Ok(true) => self.walk(value, keys, bindings, out),
                             Ok(false) => (),
@@ -366,8 +384,89 @@ impl Walker<'_> {
             Value::Typed(types::Op::DefaultValue(_, fallback)) => {
                 self.walk(*fallback, keys, bindings, out)
             }
+            Value::Transform(op, base) if keys.is_empty() => {
+                if matches!(op, Transform::Paragraph)
+                    && (p.functions.contains_key("_p") || p.globals.contains_key("_p"))
+                {
+                    out.partial = true;
+                    return;
+                }
+                self.path.push(op.label().to_string());
+                let mut sources = Values::default();
+                self.walk(*base, &[], bindings, &mut sources);
+                out.partial |= sources.partial;
+                if out.template.is_none() {
+                    out.template = sources.template;
+                }
+                for mut k in sources.items {
+                    if out.items.len() >= MAX_FAN || !self.charge(k.text.len() / 64 + 1) {
+                        self.truncated = true;
+                        out.partial = true;
+                        break;
+                    }
+                    if let Some(text) = op.apply(&k.text) {
+                        k.text = text;
+                        k.kind = "字符串变换";
+                        out.items.push(k);
+                    } else {
+                        out.partial = true;
+                    }
+                }
+            }
+            Value::Tooltip(owner)
+                if keys.is_empty()
+                    && !p.functions.contains_key("GetTooltip")
+                    && !p.globals.contains_key("GetTooltip") =>
+            {
+                self.path.push("GetTooltip()".into());
+                self.tooltip(owner, bindings, out);
+            }
             Value::Concat(parts) if keys.is_empty() => self.concat(parts, bindings, out),
             _ => out.partial = true,
+        }
+    }
+    // Only 'use' embeds widgets in the same screen. Follow each invocation
+    // with its arguments intact; a separate Show cannot supply this tooltip.
+    fn tooltip(&mut self, owner: &str, bindings: &[Id], out: &mut Values) {
+        let p = self.program;
+        if bindings.len() + self.stack.len() >= MAX_DEPTH || !self.spend() {
+            self.truncated = true;
+            out.partial = true;
+            return;
+        }
+        if let Some(ids) = p.tips.get(owner) {
+            self.union(ids, &[], bindings, out);
+        }
+        if let Some(calls) = p.uses.get(owner) {
+            if calls.len() > MAX_FAN {
+                self.truncated = true;
+                out.partial = true;
+            }
+            for &call in calls.iter().take(MAX_FAN) {
+                if !self.spend() {
+                    self.truncated = true;
+                    out.partial = true;
+                    break;
+                }
+                if bindings.contains(&call) {
+                    out.partial = true;
+                    continue;
+                }
+                let Value::Call(name, _) = &p.values[call] else {
+                    continue;
+                };
+                let mut bound = bindings.to_vec();
+                bound.push(call);
+                let saved = self.conditions.clone();
+                if p.paths
+                    .nodes
+                    .get(&call)
+                    .is_none_or(|guards| self.feasible(guards.iter().cloned(), bindings, out))
+                {
+                    self.tooltip(name, &bound, out);
+                }
+                self.conditions = saved;
+            }
         }
     }
     fn concat(&mut self, parts: &[Id], bindings: &[Id], out: &mut Values) {
@@ -528,7 +627,7 @@ impl Program {
             path: vec!["显示".into()],
         };
         let old: HashSet<&str> = entries.iter().map(|e| e.source.as_str()).collect();
-        let mut added = HashSet::new();
+        let mut added = BTreeSet::new();
         let mut fresh = Vec::new();
         let mut bytes = 0;
         let mut examples = Vec::new();
@@ -566,12 +665,23 @@ impl Program {
                 }
             }
             for k in out.items {
-                if old.contains(k.text.as_str()) || added.contains(&k.text) {
+                if added.contains(&k.text) {
                     resolved = true;
                     continue;
                 }
                 if !eligible(&k.text) {
                     out.partial = true;
+                    continue;
+                }
+                if old.contains(k.text.as_str()) {
+                    bytes += k.text.len() + 48;
+                    if bytes > 32 << 20 {
+                        report.truncated = true;
+                        out.partial = true;
+                        break;
+                    }
+                    added.insert(k.text);
+                    resolved = true;
                     continue;
                 }
                 bytes += k.text.len() * 2
@@ -612,6 +722,7 @@ impl Program {
                 report.resolved += 1
             }
         }
+        report.display_keys = added;
         report.truncated |= w.truncated;
         self.finish_analysis(&mut report, cancelled)?;
         report

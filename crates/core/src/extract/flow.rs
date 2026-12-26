@@ -4,7 +4,9 @@
 mod build;
 mod expr;
 mod paths;
+mod render;
 mod resolve;
+use render::Transform;
 pub mod state;
 mod types;
 
@@ -14,7 +16,7 @@ use super::{
 };
 use serde::Serialize;
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     sync::Arc,
 };
 
@@ -30,6 +32,16 @@ pub struct Report {
     pub examples: Vec<Example>,
     #[serde(skip)]
     analysis: state::Analysis,
+    #[serde(skip)]
+    display_keys: BTreeSet<String>,
+}
+
+impl Report {
+    /// Final dynamic keys, including duplicates of static script entries.
+    /// Presentation examples are sampled, this index is not.
+    pub fn display_keys(&self) -> impl Iterator<Item = &str> {
+        self.display_keys.iter().map(String::as_str)
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Example {
@@ -70,6 +82,9 @@ enum Value {
     Fields(Vec<(String, Id, Id)>),
     Read(Id, Key),
     Concat(Vec<Id>),
+    Transform(Transform, Id),
+    Tooltip(String),
+    AppendedRow(usize, String, Id),
 }
 #[derive(Clone, PartialEq, Eq)]
 enum Key {
@@ -95,6 +110,8 @@ pub(crate) struct Program {
     values: Vec<Value>,
     functions: HashMap<String, Function>,
     calls: HashMap<String, Vec<Id>>,
+    tips: HashMap<String, Vec<Id>>,
+    uses: HashMap<String, Vec<Id>>,
     globals: HashMap<String, Vec<Id>>,
     sites: Vec<(&'static str, Id)>,
     skipped: usize,
@@ -120,6 +137,8 @@ impl Program {
                 | Value::Pattern(s, _)
                 | Value::Name(s, _)
                 | Value::Parameter(s, _)
+                | Value::AppendedRow(_, s, _)
+                | Value::Tooltip(s)
                 | Value::Global(s) => s.len(),
                 Value::Read(_, Key::Field(k)) => k.len(),
                 Value::Phi(l) | Value::Items(l) | Value::Concat(l) => 8 * l.len(),
@@ -183,7 +202,7 @@ struct Block {
 enum Body {
     File,
     Label,
-    Screen,
+    Screen(String),
     Class(String),
     Def(String),
     /// Outgoing environments for the conditional's previous arms.
