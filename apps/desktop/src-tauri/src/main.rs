@@ -599,8 +599,29 @@ async fn export_package(
     .await
 }
 
+// A broken WebView cannot display our React error messages.
+fn startup_error(title: &str, help: &str) -> ! {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title)
+        .set_description(help)
+        .show();
+    std::process::exit(1)
+}
+
 fn main() {
-    let local = std::env::var_os("LOCALAPPDATA").expect("无法定位 Windows 用户应用数据目录");
+    if !matches!(tauri::webview_version(), Ok(version) if !version.trim().is_empty()) {
+        startup_error(
+            "DropLingo 无法启动 · WebView2 不可用",
+            "请完整解压压缩包，保留 WebView2Loader.dll。若仍无法打开，请从微软官网安装或修复 Microsoft Edge WebView2 运行时，再启动 DropLingo。",
+        );
+    }
+    let Some(local) = std::env::var_os("LOCALAPPDATA").filter(|p| !p.is_empty()) else {
+        startup_error(
+            "DropLingo 无法启动",
+            "无法定位当前用户的应用数据目录。请检查 Windows 用户配置和 LOCALAPPDATA。",
+        );
+    };
     let state = Arc::new(Desktop {
         jobs: Jobs::default(),
         settings: SettingsStore::new(PathBuf::from(local).join("DropLingo")),
@@ -662,5 +683,10 @@ fn main() {
             complete_patch
         ])
         .run(tauri::generate_context!())
-        .expect("无法启动 DropLingo，请检查 WebView2 运行环境");
+        .unwrap_or_else(|_| {
+            startup_error(
+                "DropLingo 启动失败",
+                "请检查压缩包是否完整解压、用户目录是否可写，以及 Microsoft Edge WebView2 运行时是否正常。",
+            )
+        });
 }

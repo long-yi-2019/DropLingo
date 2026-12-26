@@ -631,6 +631,7 @@ name = "droplingo-app"
 version = "1.0.0"
 dependencies = [
  "droplingo-desktop",
+ "rfd",
  "serde",
  "serde_json",
  "tauri",
