@@ -9,7 +9,7 @@
 | 做到哪了，下一项是什么 | [路线图与功能清单](../ROADMAP.md) |
 | 如何扫描、翻译、检查和撤回 | [系统设计、界面交互图和任务流程图](architecture.md) |
 | 如何比较提示词、复测游戏 | [翻译质量评测](quality.md) |
-| 如何复查 Windows 便携包、双游戏及撤回 | [1.0.0 验收](verification/v1.0.0/README.md) · [RC1 实测](verification/v1.0.0-rc.1/README.md) |
+| 如何复查 Windows 便携包、三款游戏和补丁撤回 | [1.1.0 验收](verification/v1.1.0/README.md) · [1.0.0 验收](verification/v1.0.0/README.md) · [RC1 实测](verification/v1.0.0-rc.1/README.md) |
 | 如何核对整作成本、缓存与双向评审 | [V0.9.1 对照](verification/v0.9.1/README.md) |
 | 如何核对界面配置、已有中文和旧补丁 | [V0.9.0 回归](verification/v0.9.0/README.md) |
 | 如何复测类型分析、误过滤和动态提示 | [V0.8.8 回归](verification/v0.8.8/README.md) |
@@ -126,7 +126,7 @@ node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --c
 node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --repair
 ```
 
-打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.1.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。[v1.0.0](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) 对应构建提交 `d09c444`。
+打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.1.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。[v1.1.0](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.1.0) 对应构建提交 `2eb5297`。
 
 从仓库根目录构建正式包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
 

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-2864DC?logo=github&amp;logoColor=white" alt="Release v1.1.0"></a>
   <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.1.0/DropLingo-1.1.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64 便携版"></a>
-  <a href="https://github.com/long-yi-2019/DropLingo/blob/main/docs/verification/v1.1.0/README.md"><img src="https://img.shields.io/badge/Ren%27Py-8.6.2_tested-A43F77" alt="Ren’Py 8.6.2 已测试"></a>
+  <a href="docs/verification/v1.1.0/README.md"><img src="https://img.shields.io/badge/Ren%27Py-8.6.2_tested-A43F77" alt="Ren’Py 8.6.2 已测试"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-237F54" alt="License GPL-3.0-only"></a></p>
 
 <p align="center">
@@ -41,7 +41,7 @@
 
 <a id="快速开始" name="快速开始"></a>
 
-> **V1.1 新功能**　游戏库支持[封面、昼夜主题与三花猫](docs/guide.md#v11-游戏库)，翻译时可[查看最近译文](docs/guide.md#翻译时查看进度与译文)，默认防剧透。已合入 V1.0.1 的[旧补丁补全](docs/guide.md#补全旧补丁中的界面文字)。
+> **V1.1 新功能**　[游戏库](docs/guide.md#v11-游戏库)会从本地读取封面和图标。可切换昼夜主题，点击三花猫暂停动画。翻译时关闭「防剧透」，就能[查看最近 8 条已保存的译文](docs/guide.md#翻译时查看进度与译文)。
 
 ## 🚀 快速开始
 
@@ -51,11 +51,11 @@
 
 核对 SHA-256 后，将 ZIP **完整解压到新目录**，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
 
-[V1.1.0 发布回归](https://github.com/long-yi-2019/DropLingo/blob/main/docs/verification/v1.1.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+[V1.1.0 发布回归](docs/verification/v1.1.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
 
 **从旧版升级**　先[备份工作区与存档](docs/guide.md#续传与升级)。把原游戏目录添加到新版游戏库，扫描不收费。已有补丁时可先做[完整性检查](docs/guide.md#补全旧补丁中的界面文字)，按需补全遗漏的界面文字。
 
-> **已经有 `.dlpatch`？** 退出游戏，把补丁拖进[主窗口](docs/images/home.png)，选好游戏，核对版本和匹配条数后安装。全程离线，不用配置 API。也可以[导出补丁、恢复备份或卸载](docs/guide.md#离线安装和分享补丁)。
+> **已经有 `.dlpatch`？** 退出游戏，把补丁拖进[主窗口](docs/verification/v1.1.0/home.png)，选好游戏，核对版本和匹配条数后安装。全程离线，不用配置 API。也可以[导出补丁、恢复备份或卸载](docs/guide.md#离线安装和分享补丁)。
 
 **游戏可能已经有中文。** 先拖入游戏，无需密钥。发现较完整的中文时，DropLingo 会[建议你先打开游戏](docs/verification/v0.9.0/offer.png)。到语言菜单里切换中文，可能一次模型请求都用不上。点「仍要翻译」可以查看三档模式，发送游戏文本前仍需确认。[了解判断依据与两款游戏的实测结果](docs/verification/v0.9.0/README.md)
 
@@ -66,11 +66,11 @@
 3. **试译再继续。** 初次推荐「质量」。点「AI 分析游戏」确认译名，再选「试译并估算」。满意后继续即可，已保存的试译会复用。
 4. **回到游戏。** 安装后照常从游戏原来的 EXE 启动，保持原始语言，看看菜单、对白和选项。遇到方框或文字挤出边框，可单独调字体和字号，无需重译。
 
-| 翻译中 · 核对用量，暂停续传 | 安装后 · 抽查开场，管理补丁 |
+| 🌙 夜间 · 实时译文 | ☀️ 白天 · 实时译文 |
 |:---:|:---:|
-| ![翻译进度、用量与剩余时间估计](docs/verification/v0.8.3/rolling-small.png) | ![补丁已安装，可以检查完整性或调整字体](docs/verification/v0.8.5/integrity-summary-small.png) |
+| [![夜间主题，翻译进度、费用与双语对照](docs/verification/v1.1.0/studio-night.png)](docs/verification/v1.1.0/studio-night.png) | [![白天主题，游戏库、原文与简中译文](docs/verification/v1.1.0/studio-day.png)](docs/verification/v1.1.0/studio-day.png) |
 
-<sub>界面来自 v0.8.3 与 v0.8.5 的自制样例，使用模拟接口。图中费用和速度仅作演示。</sub>
+<sub>V1.1.0 实机截图，使用自制故事和本机模拟接口。图中的速度、费用与缓存命中率仅供演示。点击可查看大图。</sub>
 
 <a id="翻译模式" name="翻译模式"></a>
 
@@ -99,6 +99,8 @@ DropLingo 从显示位置往回追，检查文字来自哪里、走过哪些分�
 | 背包数量 `3`、玩家自己取的名字 | 能确认来源时，折叠到「无需翻译」 |
 | 战斗命中时显示 `-12`，闪避时显示 `MISS` | 保留英文分支，提示可能漏译 |
 | 有中文译文，气泡却直接填入英文名称和说明 | 对符合条件的模板提供修复预览，确认后离线备份、修复并复测 |
+
+**旧补丁也能查漏。** 在《Cosy Cafe》0.14.2 的[离线回归](docs/verification/v1.1.0/README.md#真实游戏)中，保留了旧稿的 25,744 条译文，并补全了 135 条菜单和提示等文字。其中 84 条使用此前核定的译文。
 
 **在《Goddesses’ Whim》0.4.7 中，修复一个模板后，8 个受测气泡全部显示中文。** [查看物品与气泡回归](docs/verification/v0.8.7/README.md)
 
