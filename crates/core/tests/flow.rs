@@ -759,3 +759,262 @@ fn oversized_elif_does_not_claim_complete_path_analysis() {
     assert!(s.flow.truncated);
     assert_eq!((s.flow.added, s.uncertain), (0, 1));
 }
+
+#[test]
+fn screen_labels_propagate_nested_bindings_before_rendering() {
+    let s = scan(&[
+        (
+            "menu.rpy",
+            r#"screen home():
+    use card(ShowMenu("bad-key"), "New Game", 'Go traveling.', 'images/new.png')
+    use card(Show("never"), tip="Read a book.", title="Read")
+    button:
+        tooltip "To the library."
+    $ hint = GetTooltip()
+    if hint:
+        text hint.upper() font "font.ttf" size 16 offset (1, 2)
+"#,
+        ),
+        (
+            "widget.rpy",
+            r#"screen card(action, title, tip, art='cover.png'):
+    button:
+        action action
+        image art
+        tooltip tip
+        use label_box(title)
+screen label_box(label):
+    text label.upper() font "face.ttf" size 40
+"#,
+        ),
+    ]);
+    includes(
+        &s,
+        &[
+            "NEW GAME",
+            "READ",
+            "GO TRAVELING.",
+            "READ A BOOK.",
+            "TO THE LIBRARY.",
+        ],
+        &[
+            "new",
+            "New Game",
+            "Read",
+            "READ A BOOK",
+            "bad-key",
+            "never",
+            "cover.png",
+            "font.ttf",
+            "face.ttf",
+        ],
+    );
+}
+
+#[test]
+fn screen_labels_resolve_bounded_transforms_and_description_wrappers() {
+    let s = scan(&[(
+        "options.rpy",
+        r#"screen prefs():
+    textbutton "mute everything".upper() action Preference("all mute", "toggle") text_font "f.ttf"
+    text _p("Change the settings.")
+    use slider("volume", "Adjust music here.")
+    use slider("sound", "Adjust sound here.")
+    use tab()
+    $ key = "Main" if invited else "Guest"
+    text (key + " ROOM").lower()
+    text renpy.input("ignored").upper()
+    text ("You are " + persistent.name).upper()
+    text mysterious("internal-id").upper()
+    text "cosmetic".upper("fake")
+    text "bad".upper().unknown()
+screen slider(label, description):
+    text label.upper() xycenter (.5, .5)
+    text _p(description) size 16
+screen tab(label="your journal"):
+    text label.title() align (.5, .5)
+"#,
+    )]);
+    includes(
+        &s,
+        &[
+            "MUTE EVERYTHING",
+            "Change the settings.",
+            "VOLUME",
+            "SOUND",
+            "Adjust music here.",
+            "Adjust sound here.",
+            "Your Journal",
+            "main room",
+            "guest room",
+        ],
+        &[
+            "Mute Everything",
+            "mute everything",
+            "volume",
+            "sound",
+            "Main",
+            "Guest",
+            "ROOM",
+            "you are ",
+            "YOU ARE ",
+            "INTERNAL-ID",
+            "cosmetic",
+            "COSMETIC",
+            "BAD",
+            "fake",
+            "toggle",
+            "f.ttf",
+        ],
+    );
+}
+
+#[test]
+fn screen_labels_accept_default_show_actions_and_reject_unbound_tooltips() {
+    let s = scan(&[(
+        "dialog.rpy",
+        r#"screen pop(label="Score board"):
+    text label.title()
+screen caller():
+    textbutton "First" action ShowMenu("pop")
+    textbutton "Second" action Show("pop", label="music room")
+    text GetTooltip().upper()
+    textbutton "Third" action NullAction() tooltip "Hover this."
+screen elsewhere():
+    button:
+        tooltip "Not in caller."
+label start:
+    call screen pop("high scores")
+"#,
+    )]);
+    includes(
+        &s,
+        &["Score Board", "Music Room", "High Scores", "HOVER THIS."],
+        &["NOT IN CALLER.", "Not in caller.", "pop"],
+    );
+}
+
+#[test]
+fn screen_labels_wrapped_paragraphs_and_correlated_names() {
+    let s = scan(&[(
+        "dialog.rpy",
+        r#"screen info():
+    text "Caption"
+    text _p("   Soft  break\n  continues\n\n Final paragraph.  ")
+    use renderer("red", "star")
+    use renderer("green", "moon")
+screen renderer(prefix, suffix):
+    text prefix.upper() + " " + suffix.title()
+"#,
+    )]);
+    includes(
+        &s,
+        &[
+            "Soft  break continues\n\nFinal paragraph.",
+            "RED Star",
+            "GREEN Moon",
+        ],
+        &["RED Moon", "GREEN Star"],
+    );
+}
+
+#[test]
+fn screen_labels_follow_conditional_nested_appends_by_column_only() {
+    let s = scan(&[(
+        "collection.rpy",
+        r#"init python:
+    pages = [{"items": [], "settings": []}, {"items": []}]
+    def add_rows():
+        global pages
+        if unlocked:
+            pages[0]["items"].append(["First story","short","internalId", "banner.webp"])
+        if completed:
+            pages[0]["items"].append(["Finale","long","ending", "cover.png"])
+        if promo:
+            pages[0]["settings"].append(["Config"])
+        if opened:
+            pages[1]["items"].append(["Hidden story","bonus"])
+    def pick(i):
+        renpy.store.heading = pages[0]["items"][0][0]
+        renpy.store.category = pages[i]["items"][0][1]
+screen gallery():
+    text "Bookmark"
+    text heading.upper()
+    text category.title()
+"#,
+    )]);
+    includes(
+        &s,
+        &["FIRST STORY", "FINALE", "Short", "Long", "Bonus"],
+        &[
+            "HIDDEN STORY",
+            "CONFIG",
+            "internalId",
+            "INTERNALID",
+            "ENDING",
+            "BANNER.WEBP",
+        ],
+    );
+}
+
+#[test]
+fn screen_labels_guard_correlation_prevents_extracting_private_configuration() {
+    let s = scan(&[(
+        "conditional.rpy",
+        r#"screen hub():
+    use branch("caption", "Welcome")
+    use branch("asset", "Background")
+    if False:
+        use branch("caption", "Disabled")
+    text GetTooltip().upper()
+    text "WELCOME"
+screen branch(kind, value):
+    if kind == "caption":
+        text value.upper()
+        tooltip "See details"
+    if kind == "invalid":
+        tooltip "Unreachable"
+    else:
+        add value
+"#,
+    )]);
+    includes(
+        &s,
+        &["WELCOME", "SEE DETAILS"],
+        &["BACKGROUND", "DISABLED", "UNREACHABLE"],
+    );
+    assert_eq!(
+        s.flow.display_keys().collect::<Vec<_>>(),
+        ["SEE DETAILS", "WELCOME"]
+    );
+    assert_eq!(
+        s.entries.iter().filter(|e| e.source == "WELCOME").count(),
+        1
+    );
+}
+
+#[test]
+fn screen_labels_stop_opaque_recursion_and_protect_controls() {
+    let s = scan(&[(
+        "opaque.rpy",
+        r#"screen hub():
+    use channel()
+    text GetTooltip().upper()
+    text "Title"
+    text "config/entry/blue".upper()
+    text "View [name]".upper()
+    text "Level [XP]".upper()
+    text "{}".upper()
+    text 'bad.ttf'.upper()
+screen channel():
+    use channel()
+    tooltip "Valid tooltip"
+"#,
+    )]);
+    includes(
+        &s,
+        &["Title", "VALID TOOLTIP", "LEVEL [XP]"],
+        &["CONFIG/ENTRY/BLUE", "VIEW [NAME]", "BAD.TTF"],
+    );
+    assert!(s.flow.partial + s.flow.unknown > 0);
+}

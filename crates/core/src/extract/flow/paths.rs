@@ -82,6 +82,11 @@ pub(super) fn arm(tests: &[Fact], i: usize) -> impl Iterator<Item = Fact> + '_ {
 pub(super) struct Conditions(Vec<Fact>);
 
 impl Conditions {
+    pub fn predicates(&self) -> impl Iterator<Item = &Fact> {
+        self.0
+            .iter()
+            .filter(|f| !matches!(f.test, Test::Invocation(_)))
+    }
     pub fn disjoint(&self, other: &Self) -> bool {
         self.0
             .iter()

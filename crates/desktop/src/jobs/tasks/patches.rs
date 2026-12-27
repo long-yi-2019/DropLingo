@@ -178,6 +178,7 @@ enum Action<'a> {
         &'a BTreeSet<String>,
     ),
     Repair,
+    Supplement(&'a BTreeMap<String, String>),
     Restore(&'a Saved),
     Restyle(&'a FontSettings),
 }
@@ -200,9 +201,15 @@ fn replace(
         _ => old.as_ref().map(|p| &p.lookups),
     };
     let apply = matches!(action, Action::Repair);
+    let supplement = matches!(action, Action::Supplement(_));
     let (rows, desired, terms, detach) = match action {
         Action::Publish(data) => (data, &prefs, &[][..], false),
         Action::Import(data, terms, _) => (data, &prefs, terms, true),
+        Action::Supplement(data) => {
+            let p = old.as_ref().ok_or(NO_GAME)?;
+            old_terms = imported_terms(p, &profile)?;
+            (data, &prefs, old_terms.as_slice(), false)
+        }
         Action::Repair => {
             let p = old.as_ref().ok_or(NO_GAME)?;
             old_terms = imported_terms(p, &profile)?;
@@ -248,15 +255,38 @@ fn replace(
     if apply && old.as_ref().is_none_or(|p| plan.count() <= p.lookups.len()) {
         return Err("没有可安全修复的插值，请重新检查。".into());
     }
-    let prior = previous_ref(s, old.as_ref(), &profile)?;
+    let mut prior = previous_ref(s, old.as_ref(), &profile)?;
+    if supplement {
+        let p = old.as_ref().ok_or(NO_GAME)?;
+        let valid: HashSet<_> = s.unique.iter().map(|&i| &s.entries[i].source).collect();
+        if rows.keys().any(|k| !valid.contains(k))
+            || p.translations.iter().any(|(k, v)| rows.get(k) != Some(v))
+            || plan.count() != p.lookups.len()
+        {
+            return Err(CHANGED.into());
+        }
+        // The exact old key set was checked as a subset of this scan.
+        // Its previous scan ID may predate the new extraction rules.
+        prior.as_mut().ok_or(NO_GAME)?.scan = s.fingerprint.clone();
+    }
     let (path, revision) = store.patch_change(&save, prior, detach, || {
         let (path, id) = game.install_with_lookups(rows, &resolved, s.revision, &plan)?;
         Ok(((path, id), id.id()))
     })?;
     s.revision = Some(revision);
     s.lookup_revision = None;
+    s.display_ticket = None;
     s.visible = None;
     Ok(path)
+}
+
+pub(super) fn supplement(
+    s: &mut Selection,
+    game: &Game,
+    store: &mut Store,
+    rows: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    replace(s, game, store, Action::Supplement(rows)).map(|_| ())
 }
 
 pub(super) fn repair_lookups(

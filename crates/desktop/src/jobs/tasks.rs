@@ -3,6 +3,7 @@
 mod editor;
 mod prediction;
 pub use prediction::{Calibration, Forecast};
+pub mod display;
 mod incremental;
 pub mod integrity;
 pub mod patches;

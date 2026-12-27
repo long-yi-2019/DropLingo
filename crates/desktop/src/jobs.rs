@@ -75,6 +75,7 @@ struct Selection {
     revision: Option<PatchRevision>,
     visible: Option<tasks::integrity::Ticket>,
     lookup_revision: Option<PatchRevision>,
+    display_ticket: Option<(String, PatchRevision)>,
 }
 
 impl Selection {
@@ -260,6 +261,7 @@ impl Jobs {
                 count: info.count,
                 visible: None,
                 lookup_revision: None,
+                display_ticket: None,
                 revision,
             };
             Ok((selection, info))

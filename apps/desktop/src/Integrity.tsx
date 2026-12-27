@@ -4,6 +4,7 @@ import type { Bridge, Game, Integrity, Mode, Settings } from './bridge'
 import { Button } from './components/ui/button'
 import { Dialog } from './components/ui/dialog'
 import { hasFlow } from './DataFlow'
+import { DisplayCheck } from './DisplayCheck'
 import { TranslationStateReport } from './TranslationState'
 import { describeError } from './workflow'
 
@@ -34,45 +35,79 @@ export function IntegritySheet({ api, game, mode, settings, dismiss, update }: {
   const [error, setError] = useState('')
   const [fixed, setFixed] = useState<number>()
   const [busy, setBusy] = useState('')
-  const [confirm, setConfirm] = useState<'local' | 'paid' | null>(null)
+  const [confirm, setConfirm] = useState<'local' | 'display' | 'paid' | null>(null)
+  const [drafts, setDrafts] = useState(new Map<string, string>())
+  const [discard, setDiscard] = useState(false)
   const running = useRef(false)
-  async function check(action: 'inspect' | 'local' | 'paid' = 'inspect') {
-    if (running.current) return
-    const ticket = action === 'paid' ? result?.ticket : null
-    if (action === 'paid' && !ticket) return
+  async function go(page: number) {
+    const data = result?.display
+    if (!result || !data?.ticket || running.current || confirm) return
     running.current = true
-    setBusy(action === 'local' ? '正在备份、修复并复测补丁' : ticket ? '正在补译并更新补丁' : '正在检查补丁和游戏显示')
+    setBusy('正在读取界面文字')
     setError('')
-    setFixed(undefined)
-    setConfirm(null)
-    setResult(undefined)
     try {
-      if (ticket) {
-        setFixed(await api.repairVisible(ticket))
-        setBusy('正在复测更新后的补丁')
-      }
-      const value = action === 'local' ? await api.repairLookups(mode) : await api.inspectIntegrity(mode)
-      setResult(value)
-      update(value, !!ticket)
+      const next = await api.displayPage(data.ticket, page)
+      setResult({ ...result, display: next })
     } catch (e) {
-      setError(describeError(e, action === 'local' ? 'local' : 'general'))
-      update(undefined, !!ticket)
+      setError(describeError(e, 'general'))
     } finally {
       setBusy('')
       running.current = false
     }
   }
-  const r = result
+  async function check(action: 'inspect' | 'local' | 'display' | 'paid' = 'inspect', edits: Record<string, string> = {}) {
+    if (running.current) return
+    const display = action === 'display' ? result?.display?.ticket : null
+    if (action === 'display' && !display) return
+    const ticket = action === 'paid' ? result?.ticket : null
+    if (action === 'paid' && !ticket) return
+    running.current = true
+    setBusy(display ? '正在备份补丁、补全界面文字并复测' : action === 'local' ? '正在备份、修复并复测补丁' : ticket ? '正在补译并更新补丁' : '正在检查补丁和游戏显示')
+    setError('')
+    setFixed(undefined)
+    setConfirm(null)
+    if (!display) setResult(undefined)
+    try {
+      if (ticket) {
+        setFixed(await api.repairVisible(ticket))
+        setBusy('正在复测更新后的补丁')
+      }
+      const value = display ? await api.repairDisplays(mode, display, edits, result?.display?.page ?? 0)
+        : action === 'local' ? await api.repairLookups(mode) : await api.inspectIntegrity(mode)
+      if (!value.display?.missing) setDrafts(new Map())
+      else if (display) setDrafts(previous => {
+        const next = new Map(previous)
+        for (const [key, text] of Object.entries(edits)) if (text.trim()) next.delete(key)
+        return next
+      })
+      setResult(value)
+      update(value, !!ticket || !!display)
+    } catch (e) {
+      setError(describeError(e, action === 'local' ? 'local' : 'general'))
+      update(undefined, !!ticket || !!display)
+    } finally {
+      setBusy('')
+      running.current = false
+    }
+  }
+  const r = busy || discard ? undefined : result
   const p = r?.playback
   const flow = game.compatibility?.flow
   return <Dialog sheet title="汉化完整性检查" description="在本机核对译文并隔离回放开场。检查不会调用模型，也不会使用你的存档。"
-    locked={!!busy} onDismiss={dismiss}>
+    locked={!!busy} onDismiss={() => drafts.size ? setDiscard(true) : dismiss()}>
+    {discard && <div role="alert" className="mt-5 space-y-3">
+      <p>还有未提交的界面补译草稿，关闭后会丢失。</p>
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => setDiscard(false)}>继续编辑</Button>
+        <Button variant="destructive" onClick={dismiss}>放弃草稿并关闭</Button>
+      </div>
+    </div>}
     {busy && <div className="my-auto flex flex-col items-center gap-4 py-8" role="status">
       <LoaderCircle className="size-7 animate-spin text-primary" />{busy}…
-      <Button variant="outline" onClick={() => { void api.cancel().catch(e => setError(describeError(e, 'general'))) }}>取消</Button>
+      {busy !== '正在读取界面文字' && <Button variant="outline" onClick={() => { void api.cancel().catch(e => setError(describeError(e, 'general'))) }}>取消</Button>}
     </div>}
     {error && <p className="my-3 text-destructive" role="alert">{error}</p>}
-    {!busy && !r && !error && <p className="my-5">当前补丁还没有检查记录。回放会在临时目录复制游戏资源，结束后清理。</p>}
+    {!discard && !busy && !r && !error && <p className="my-5">当前补丁还没有检查记录。回放会在临时目录复制游戏资源，结束后清理。</p>}
     {!busy && fixed !== undefined && <p className="mt-4 rounded-md bg-accent p-3 text-sm" role="status">
       {fixed ? '已补译 ' + fixed + ' 条并重新生成补丁。' : '本轮没有合格的新译文，已保留原补丁。'}</p>}
     {r && <>
@@ -80,9 +115,12 @@ export function IntegritySheet({ api, game, mode, settings, dismiss, update }: {
         <ShieldCheck className="size-5 text-primary" />{status(r)}
         <span className="ml-auto text-sm font-normal">{(r.total - r.missingKeys).toLocaleString()} / {r.total.toLocaleString()} 条</span>
       </div>
+      {r.display && <DisplayCheck data={r.display} inputs={drafts} setInputs={setDrafts} go={go} disabled={!!confirm && confirm !== 'display'}
+        confirm={confirm === 'display'} setConfirm={open => setConfirm(open ? 'display' : null)}
+        repair={edits => void check('display', edits)} />}
       <TranslationStateReport data={r.translationState} actions={{
         confirming: confirm === 'local', confirm: open => setConfirm(open ? 'local' : null),
-        repair: () => void check('local'), disabled: confirm === 'paid',
+        repair: () => void check('local'), disabled: confirm === 'paid' || confirm === 'display',
       }} />
       <ul className="mt-2 divide-y">
         <Item title="静态文本" state={r.missingKeys ? 'warn' : 'good'}
@@ -116,7 +154,7 @@ export function IntegritySheet({ api, game, mode, settings, dismiss, update }: {
           <Button variant="outline" onClick={() => setConfirm(null)}>取消</Button>
           <Button onClick={() => check('paid')}>确认补译 {r.repairable} 条</Button>
         </div>
-      </div> : !busy && !confirm && <div className="flex flex-wrap items-center justify-end gap-2">
+      </div> : !discard && !busy && !confirm && <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="outline" onClick={() => check()}><RotateCw />{r ? '重新检查' : '开始检查'}</Button>
         {!!r?.repairable && !!r.ticket && settings?.configured && <Button onClick={() => setConfirm('paid')}>自动补译并复测<ArrowRight /></Button>}
       </div>}

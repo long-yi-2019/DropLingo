@@ -151,6 +151,14 @@ impl Unit {
             let elements = parts.iter().map(|part| self.expr(p, part, next)).collect();
             return p.node(Value::Concat(elements));
         }
+        if let [base @ .., dot, method, open, close] = t {
+            if dot.code == "." && open.code == "(" && close.code == ")" && !base.is_empty() {
+                if let Some(op) = Transform::method(method.code) {
+                    let id = self.expr(p, base, next);
+                    return p.node(Value::Transform(op, id));
+                }
+            }
+        }
         if let Some(s) = string(head) {
             if code(t, 1) == "%" || (code(t, 1) == "." && code(t, 2) == "format") {
                 let result = if t[1].code == "%" {
@@ -242,6 +250,14 @@ impl Unit {
                     return UNKNOWN;
                 }
                 match name.as_str() {
+                    "_p" if args.len() == 1 && self.local("_p").is_none() => {
+                        return p.node(Value::Transform(Transform::Paragraph, arg(0)));
+                    }
+                    "GetTooltip" if args.is_empty() && self.local("GetTooltip").is_none() => {
+                        if let Some(name) = self.screen_name() {
+                            return p.node(Value::Tooltip(name.into()));
+                        }
+                    }
                     "_" | "__" | "renpy.translate_string" => {
                         let wrapped = p.node(Value::Name(name.clone(), arg(0)));
                         if wrapped != UNKNOWN {

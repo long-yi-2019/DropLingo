@@ -173,7 +173,15 @@ export type TranslationState = {
     reason: string; before: string; after: string
   }[]
 }
+export type DisplayCoverage = {
+  page?: number
+  covered: number; unchanged: number; missing: number; pending: number; conflicts: number
+  reused: number; dictionary: number; ticket: string; blocked?: string
+  rows: { source: string; target: string; kind: 'reuse' | 'dictionary' | 'conflict' | 'pending'; file: string; line: number }[]
+}
+
 export type Integrity = {
+  display?: DisplayCoverage
   translationState?: TranslationState
   total: number; missingKeys: number; supplemental: number; uncertain: number; fallbacks: number; uncheckedFonts: number
   playback: null | {
@@ -320,6 +328,8 @@ export interface Bridge {
   openFolder(): Promise<void>
   launchGame(): Promise<void>
   inspectIntegrity(mode: Mode | null): Promise<Integrity>
+  displayPage(ticket: string, page: number): Promise<DisplayCoverage>
+  repairDisplays(mode: Mode | null, ticket: string, edits: Record<string, string>, page?: number): Promise<Integrity>
   repairLookups(mode: Mode | null): Promise<Integrity>
   repairVisible(ticket: string): Promise<number>
   fontState(): Promise<FontState>
@@ -408,6 +418,8 @@ export const bridge: Bridge = {
   openFolder: () => call('open_folder'),
   launchGame: () => call('launch_game'),
   inspectIntegrity: mode => call('inspect_integrity', { mode }),
+  displayPage: (ticket, page) => call('display_page', { ticket, page }),
+  repairDisplays: (mode, ticket, edits, page = 0) => call('repair_displays', { mode, ticket, edits, page }),
   repairLookups: mode => call('repair_lookups', { mode }),
   repairVisible: ticket => call('repair_visible', { ticket }),
   fontState: () => call('font_state'),

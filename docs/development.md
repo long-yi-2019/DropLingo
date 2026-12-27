@@ -28,6 +28,18 @@
 | 本版测过什么，还有哪些限制 | [版本记录与验收截图](../CHANGELOG.md) |
 | 开发和维护时要同步哪些信息 | [迭代与维护](process.md) |
 
+## V1.0.1 界面补全复测
+
+从 D 盘检出目录运行 `. ./scripts/dev-env.ps1`，随后使用下文的 Rust、前端及桌面构建命令。完成便携目录后可单独验证。
+
+```powershell
+cargo test --locked --offline -p droplingo-core --test flow
+cargo test --locked --offline -p droplingo-desktop --lib display_
+node scripts/test-desktop.mjs dist/DropLingo-1.0.1-windows-x64/DropLingo.exe --displays
+```
+
+真实游戏迁移用例见 `crates/desktop/tests/display_upgrade.rs`，默认跳过。仅对准备好的可丢弃副本设置 `DROPLINGO_DISPLAY_FIXTURE`，须保留游戏自带的默认语言表（包括 `tl/None/*.rpym`），以免重复提取已有条目。用例会修改副本、恢复旧补丁并导入新包。私有译文、游戏与运行记录不进仓库。
+
 ## 从源码开发
 
 本次使用 Windows x64、Rust GNU、MinGW-w64、Node.js 24、Python 3.10 和已安装的 WebView2 运行时。请将仓库放在 D 盘。开发脚本会拒绝 C 盘路径，解析器的自动下载仅允许使用 D 盘。先在项目根目录加载会话脚本，设置 Cargo、npm 和临时目录。项目内有便携 Rust 时优先使用。脚本不修改系统设置。

@@ -13,9 +13,9 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const {values: {'upgrade-from': upgrade, distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
+const {values: {'upgrade-from': upgrade, displays, distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
   args: process.argv.slice(2), options: {
-    'upgrade-from': {type:'string'}, lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
+    'upgrade-from': {type:'string'}, displays: {type:'boolean'}, lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
     lycoris: {type: 'boolean'}, sharing: {type: 'boolean'}, distributions: {type: 'boolean'}, modes: {type: 'boolean'},
   }, allowPositionals: true,
 })
@@ -198,7 +198,44 @@ try {
   await button('选择文件夹').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await shot('home')
-  if (lookups) {
+  if (displays) {
+    const path = join(work, '高山驿站')
+    const dir = join(path, 'game')
+    await mkdir(dir, { recursive:true })
+    const source = join(dir,'script.rpy')
+    const original = 'screen main_menu():\n    textbutton "Start" action Start()\nlabel start:\n    "An old line."\n    return\n'
+    await writeFile(source, original)
+    const dict=join(work, 'old.json')
+    await writeFile(dict, JSON.stringify({Start:'开始旅程','An old line.':'原来的译文。'}))
+    execFileSync(join(exe,'../cli/droplingo.exe'),['translate',path,'--dictionary',dict],{env,windowsHide:true})
+    const updated = original + 'screen tab_button(txt):\n    text txt.upper()\nscreen tabs():\n    use tab_button("Start")\n    use tab_button("Gallery")\n    text "Room [n]"\n'
+    await writeFile(source, updated)
+    const patch=join(dir,'zz_droplingo.rpy')
+    const before=await readFile(patch,'utf8')
+    await pick(path)
+    await button(/完整性检查/).click(afterPlayback)
+    await button('开始检查').click()
+    const panel=page.getByRole('region',{name:'界面文字覆盖'})
+    await panel.waitFor(afterPlayback)
+    const field=name=>panel.getByRole('textbox',{name:'补译 '+name,exact:true})
+    assert.equal(await field('START').inputValue(),'开始旅程')
+    assert.equal(await field('GALLERY').inputValue(),'画廊')
+    await field('Room [n]').fill('房间')
+    await button('补全界面文字').click()
+    await button('确认补全 3 条').click()
+    await page.getByRole('alert').filter({hasText:'变量'}).waitFor(afterPlayback)
+    assert.equal(await field('Room [n]').inputValue(),'房间')
+    assert.equal(await readFile(patch,'utf8'),before)
+    await field('Room [n]').fill('房间 [n]')
+    await button('补全界面文字').click()
+    await button('确认补全 3 条').click()
+    await panel.getByText(/缺少 0 条/).waitFor(afterPlayback)
+    const rendered=await readFile(patch,'utf8')
+    for(const t of ['原来的译文。','开始旅程','画廊','房间 [n]']) assert.ok(rendered.includes(t))
+    assert.equal(await readFile(source,'utf8'),updated)
+    assert.equal(requests,0)
+    console.log('PASS native display coverage, local reuse, placeholder repair retry and publication without API calls')
+  } else if (lookups) {
     const path = join(work,'林间药铺')
     const dir = join(path, 'game')
     await mkdir(dir, {recursive:true})

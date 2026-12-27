@@ -10,6 +10,12 @@ impl Unit {
             skip_below: None,
         }
     }
+    pub(super) fn screen_name(&self) -> Option<&str> {
+        if let Body::Screen(name) = &self.scope().body {
+            return Some(name);
+        }
+        None
+    }
     fn scope(&self) -> &Block {
         self.blocks
             .iter()
@@ -175,7 +181,7 @@ impl Unit {
         let mut block = Block::new(
             indent,
             if kind == "screen" {
-                Body::Screen
+                Body::Screen(key.clone())
             } else {
                 Body::Def(key.clone())
             },
@@ -294,6 +300,9 @@ impl Unit {
             }
             return true;
         }
+        if code(t, 1) == "[" && self.append_row(p, t) {
+            return true;
+        }
         if code(t, 1) == "." && code(t, 2) == "append" && code(t, 3) == "(" {
             if let Some(end) = close(t, 3) {
                 let value = self.expr(p, &t[4..end - 1], 0);
@@ -336,6 +345,62 @@ impl Unit {
             return true;
         }
         false
+    }
+
+    // A conditional append to an initially empty nested list may supply
+    // the first visible record. Keep the index, field and row together:
+    // a title column does not authorize extracting sibling IDs or paths.
+    fn append_row(&self, p: &mut Program, t: &[Token<'_>]) -> bool {
+        let [owner, _, index, r, l, key, end, dot, method, open, row @ .., close_paren] = t else {
+            return false;
+        };
+        if [
+            r.code,
+            l.code,
+            end.code,
+            dot.code,
+            method.code,
+            open.code,
+            close_paren.code,
+        ] != ["]", "[", "]", ".", "append", "(", ")"]
+            || !self.scope().globals.contains(owner.code)
+            || self.local(owner.code).is_some()
+            || !matches!(code(row, 0), "[" | "(")
+            || close(row, 0) != Some(row.len())
+        {
+            return false;
+        }
+        let (Ok(index), Some(field)) = (index.code.parse::<usize>(), string(*key)) else {
+            return false;
+        };
+        let Some(Value::Items(records)) = p
+            .globals
+            .get(owner.code)
+            .and_then(|defs| defs.first())
+            .and_then(|id| p.direct(*id))
+        else {
+            return false;
+        };
+        let Some(Value::Fields(fields)) = records.get(index).and_then(|id| p.direct(*id)) else {
+            return false;
+        };
+        let Some((_, list, _)) = fields.iter().rev().find(|(k, _, _)| k == &field) else {
+            return false;
+        };
+        if !matches!(p.direct(*list),Some(Value::Items(items)) if items.is_empty()) {
+            return false;
+        }
+        let guards = self.conditions();
+        if guards.is_empty() {
+            return false;
+        }
+        let item = self.expr(p, row, 0);
+        let value = p.node(Value::AppendedRow(index, field, item));
+        if value != UNKNOWN {
+            p.guarded_node(value, guards);
+            p.globals.entry(owner.code.into()).or_default().push(value);
+        }
+        true
     }
 
     fn display(&self, p: &mut Program, t: &[Token<'_>], dynamic: bool) {
@@ -419,6 +484,14 @@ impl Unit {
         None
     }
 
+    fn screen_call(&self, p: &mut Program, name: &str, args: Vec<(Option<String>, Id)>) -> Id {
+        let id = p.call(format!("screen {name}"), args);
+        let guards = self.conditions();
+        if id != UNKNOWN && !guards.is_empty() {
+            p.guarded_node(id, guards);
+        }
+        id
+    }
     fn call_sinks(&self, p: &mut Program, t: &[Token<'_>], mut unresolved: usize) {
         for (i, x) in t.iter().enumerate() {
             if i > 0 && code(t, i - 1) == "." {
@@ -426,7 +499,7 @@ impl Unit {
             }
             if matches!(x.code, "Show" | "ShowMenu" | "SetVariable")
                 && code(t, i + 1) == "("
-                && code(t, i + 3) == ","
+                && (code(t, i + 3) == "," || (x.code != "SetVariable" && code(t, i + 3) == ")"))
             {
                 if let (Some(name), Some(end)) = (
                     t.get(i + 2)
@@ -435,14 +508,14 @@ impl Unit {
                         .filter(|n| identifier(n)),
                     close(t, i + 1),
                 ) {
-                    let args = self.args(p, &t[i + 4..end - 1], 0);
+                    let args = self.args(p, &t[(i + 4).min(end - 1)..end - 1], 0);
                     if x.code == "SetVariable" {
                         p.globals
                             .entry(name)
                             .or_default()
                             .push(argument(&args, "value"));
                     } else {
-                        p.call(format!("screen {name}"), args);
+                        self.screen_call(p, &name, args);
                     }
                 }
             }
@@ -464,7 +537,7 @@ impl Unit {
                 }
                 args.remove(0);
                 if name != "input" {
-                    p.call(format!("screen {name}"), args);
+                    self.screen_call(p, &name, args);
                     continue;
                 }
             }
@@ -595,7 +668,13 @@ impl Unit {
                         p.site("input", argument(&args, "prompt"));
                         missing -= 1;
                     }
-                    p.call(format!("screen {name}"), args);
+                    let id = self.screen_call(p, name, args);
+                    if a == "use" && id != UNKNOWN {
+                        if let Some(owner) = self.screen_name() {
+                            p.used += owner.len() + 32;
+                            p.uses.entry(owner.into()).or_default().push(id);
+                        }
+                    }
                 }
             } else if identifier(a)
                 && code(v, 1) == "("
@@ -622,6 +701,39 @@ impl Unit {
                         p.site("Text", argument(&args, "text"));
                         missing -= 1;
                     }
+                }
+            }
+        }
+        // A tooltip is data until a GetTooltip() result reaches a display site.
+        if parent == Scope::Screen {
+            if let Some(owner) = self.screen_name() {
+                let start = match head {
+                    "tooltip" if code(t, 1) != "=" => Some(1),
+                    "button" | "textbutton" | "imagebutton" | "hotspot" => {
+                        let mut i = 1;
+                        while i < t.len() && code(t, i) != "tooltip" {
+                            i = if matches!(code(t, i), "(" | "[" | "{") {
+                                close(t, i).unwrap_or(t.len())
+                            } else {
+                                i + 1
+                            };
+                        }
+                        (i < t.len()).then_some(i + 1)
+                    }
+                    _ => None,
+                };
+                if let Some(start) = start {
+                    let mut id = self.expr(p, display_value(&t[start..]), 0);
+                    let guards = self.conditions();
+                    if id != UNKNOWN && !guards.is_empty() {
+                        // A shared parameter can feed multiple tooltips under different guards.
+                        id = p.node(Value::Phi(vec![id]));
+                        if id != UNKNOWN {
+                            p.guarded_node(id, guards);
+                        }
+                    }
+                    p.used += owner.len() + 32;
+                    p.tips.entry(owner.into()).or_default().push(id);
                 }
             }
         }
@@ -655,7 +767,8 @@ fn display_value<'a, 'b>(t: &'b [Token<'a>]) -> &'b [Token<'a>] {
             | "zorder" | "onlayer" | "behind" | "align" | "xalign" | "yalign" | "xpos" | "ypos"
             | "outlines" | "bold" | "italic" | "slow_cps" | "style_prefix" | "text_align"
             | "sensitive" | "tooltip" | "maxwidth" | "xmaximum" | "ymaximum" | "xsize"
-            | "ysize" | "hovered" | "unhovered"
+            | "ysize" | "hovered" | "unhovered" | "xycenter" | "xcenter" | "ycenter" | "offset"
+            | "xoffset" | "yoffset" | "text_font" | "text_size" | "text_color" | "alt"
                 if i > 0 && !matches!(t[i - 1].code, "." | "+" | "if" | "else") =>
             {
                 break

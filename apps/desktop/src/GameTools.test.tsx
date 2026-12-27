@@ -597,3 +597,105 @@ it('keeps font choices and reports read failures without pointing to unrelated m
   expect(await screen.findByRole('alert')).toHaveTextContent(/退出游戏/)
   expect(screen.getByLabelText('姓名字体')).toHaveValue('original')
 })
+
+it('checks the final UI strings and confirms a local repair without model credentials', async () => {
+  const display = { covered: 8, missing: 3, reused: 1, dictionary: 1, conflicts: 1, pending: 0, unchanged: 0,
+    ticket: 'checked', rows: [
+      { source: 'START', target: '开始冒险', kind: 'reuse', file: 'ui.rpy', line: 6 },
+      { source: 'SAVE', target: '存档', kind: 'dictionary', file: 'ui.rpy', line: 7 },
+      { source: 'LARGE', target: '', kind: 'conflict', file: 'ui.rpy', line: 8 },
+    ] }
+  const checks = { total: 48, missingKeys: 3, supplemental: 0, uncertain: 0, fallbacks: 0, uncheckedFonts: 0,
+    note: '', playback: null, unmatched: 0, ticket: '', repairable: 0, display }
+  const repairDisplays = vi.fn().mockResolvedValue({ ...checks, missingKeys: 0,
+    display: { ...display, ticket: '', covered: 11, missing: 0, rows: [], reused: 0, dictionary: 0, conflicts: 0 } })
+  const { user, drop } = mount({ scan: async () => installed, inspectIntegrity: vi.fn().mockResolvedValue(checks), repairDisplays })
+  await drop()
+  await user.click(button('完整性检查'))
+  await user.click(button('开始检查'))
+  const area = await screen.findByRole('region', { name: '界面文字覆盖' })
+  expect(area).toHaveTextContent(/已覆盖 8.*缺少 3/)
+  expect(area).toHaveTextContent('LARGE')
+  await user.type(screen.getByRole('textbox', { name: '补译 LARGE' }), '大')
+  await user.click(button('补全界面文字'))
+  expect(repairDisplays).not.toHaveBeenCalled()
+  await user.click(button('确认补全 3 条'))
+  expect(repairDisplays).toHaveBeenCalledWith(null, 'checked', { LARGE: '大' }, 0)
+  expect(await screen.findByText(/已覆盖 11.*缺少 0/)).toBeVisible()
+})
+
+const uiCoverage = (page = 0, ticket = 'v1') => ({ covered: 5, missing: 257, unchanged: 1, page,
+  reused: 0, dictionary: 1, pending: 256, conflicts: 0, ticket, rows: [
+    { source: page ? 'Next' : 'Hint [count]', target: '', file: 'cards.rpy', line: page + 5, kind: 'pending' },
+    ...(!page ? [{ source: 'START', target: '开始', file: 'cards.rpy', line: 6, kind: 'dictionary' }] : []),
+  ] })
+const uiReport = (ticket = 'v1') => ({ total: 263, missingKeys: 257, supplemental: 0, uncertain: 0,
+  fallbacks: 0, uncheckedFonts: 0, note: '', playback: null, unmatched: 0, ticket: '', repairable: 0,
+  display: uiCoverage(0, ticket) })
+
+it('retains display drafts on validation failure and recheck, including explicit skips', async () => {
+  const inspectIntegrity = vi.fn().mockResolvedValueOnce(uiReport()).mockResolvedValue(uiReport('v2'))
+  const repairDisplays = vi.fn().mockRejectedValueOnce(new Error('请保留变量。')).mockResolvedValue(uiReport('v3'))
+  const { user, drop } = mount({ scan: async () => installed, inspectIntegrity, repairDisplays })
+  await drop()
+  await user.click(button('完整性检查'))
+  await user.click(button('开始检查'))
+  const input = () => screen.getByRole('textbox', { name: '补译 Hint [count]' })
+  await user.clear(screen.getByRole('textbox', { name: '补译 START' }))
+  await user.type(input(), '提示')
+  await user.click(button('补全界面文字'))
+  await user.click(button('确认补全 1 条'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('请保留变量')
+  expect(input()).toHaveValue('提示')
+  fireEvent.change(input(), { target: { value: '提示 [count]' } })
+  await user.click(button('补全界面文字'))
+  await user.click(button('确认补全 1 条'))
+  expect(inspectIntegrity).toHaveBeenCalledTimes(1)
+  expect(repairDisplays).toHaveBeenLastCalledWith(null, 'v1', { 'Hint [count]': '提示 [count]', START: '' }, 0)
+  fireEvent.change(input(), { target: { value: '新草稿' } })
+  await user.click(button('重新检查'))
+  expect(input()).toHaveValue('新草稿')
+})
+
+it('submits only the active page of final keys and retains other pages while browsing', async () => {
+  const displayPage = vi.fn().mockImplementation(async (_ticket, page) => uiCoverage(page))
+  const repairDisplays = vi.fn().mockResolvedValue(uiReport('v2'))
+  const { user, drop } = mount({ scan: async () => installed, inspectIntegrity: vi.fn().mockResolvedValue(uiReport()),
+    displayPage, repairDisplays })
+  await drop()
+  await user.click(button('完整性检查'))
+  await user.click(button('开始检查'))
+  const first = () => screen.getByRole('textbox', { name: '补译 Hint [count]' })
+  await user.type(first(), '我的草稿')
+  await user.click(button('下一页'))
+  expect(displayPage).toHaveBeenCalledWith('v1', 1)
+  expect(button('下一页')).toBeDisabled()
+  await user.type(screen.getByRole('textbox', { name: '补译 Next' }), '下一步')
+  await user.click(button('上一页'))
+  expect(first()).toHaveValue('我的草稿')
+  await user.click(button('下一页'))
+  expect(screen.getByRole('textbox', { name: '补译 Next' })).toHaveValue('下一步')
+  await user.click(button('补全界面文字'))
+  expect(button('上一页')).toBeDisabled()
+  await user.click(button('取消'))
+  expect(repairDisplays).not.toHaveBeenCalled()
+  await user.click(button('补全界面文字'))
+  await user.click(button('确认补全 1 条'))
+  expect(repairDisplays).toHaveBeenCalledWith(null, 'v1', { Next: '下一步' }, 1)
+  expect(first()).toHaveValue('我的草稿')
+})
+
+it('asks before discarding unsaved display drafts when the sheet is closed', async () => {
+  const { user, drop } = mount({ scan: async () => installed, inspectIntegrity: vi.fn().mockResolvedValue(uiReport()) })
+  await drop()
+  await user.click(button('完整性检查'))
+  await user.click(button('开始检查'))
+  const input = () => screen.getByRole('textbox', { name: '补译 Hint [count]' })
+  await user.type(input(), '本页暂存')
+  await user.click(button('关闭'))
+  await user.click(button('继续编辑'))
+  expect(input()).toHaveValue('本页暂存')
+  await user.click(button('关闭'))
+  await user.click(button('放弃草稿并关闭'))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
