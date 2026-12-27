@@ -1,0 +1,135 @@
+.run-config, .live-view {
+  --line: var(--hairline, var(--color-border));
+  --subtle: var(--color-muted-foreground);
+  --gold: var(--color-primary);
+}
+.run-toggle { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; white-space: nowrap }
+.run-toggle:disabled { opacity: .62 }
+.run-toggle > span { width: 30px; height: 17px; border-radius: 12px; position: relative; background: var(--subtle) }
+.run-toggle > span::after {
+  content: ""; position: absolute; inset: 2px auto 2px 2px; width: 13px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px #10101835
+}
+.run-toggle[aria-checked=true] > span { background: var(--gold) }
+.run-toggle[aria-checked=true] > span::after { left: 15px }
+.run-config { font-size: 13px; color: var(--subtle); padding-block: 4px }
+.run-config > div:first-child, .run-config > div:first-child > button { display: flex; align-items: center; gap: 8px }
+.run-config > div:first-child { gap: 18px }
+.run-config > div:first-child > button { color: var(--color-foreground) }
+.run-config .run-toggle { margin-left: auto }
+.config-body { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px }
+.config-body p { font-size: 12px }
+.style-choices { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px }
+.style-choices button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px }
+.style-choices button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); background: var(--color-accent) }
+.live-view { min-width: 0; font-size: 14px; container-type: inline-size; flex: 1 0 auto }
+.live-nav, .live-nav nav { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
+.live-nav nav { margin-right: auto; gap: clamp(16px, 3cqw, 34px) }
+.live-nav { border-bottom: 1px solid var(--line); color: var(--subtle); row-gap: 8px }
+.live-nav nav button { padding: 9px 0 12px; border-bottom: 3px solid transparent; font-size: 15px }
+.live-nav nav [aria-pressed=true] { color: var(--color-foreground); font-weight: 600; border-color: var(--gold) }
+.live-nav button:hover { color: var(--gold) }
+.live-placeholder { display: grid; justify-items: center; align-content: center; min-height: clamp(120px,23vh,260px); gap: 7px; color: var(--subtle); text-align: center }
+.live-placeholder strong { color: var(--color-foreground); font-weight: 500; margin-top: 5px }
+.live-placeholder p, .live-issues p { font-size: 13px; color: var(--subtle) }
+.live-scroll, .live-glossary { max-height: clamp(155px, calc(64vh - 236px), 440px); overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
+.live-table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; text-align: left; font-size: clamp(14px, 1.48cqw, 17px); line-height: 1.55 }
+.live-table th, .live-table td { padding: 10px 12px; overflow-wrap: anywhere; white-space: pre-wrap; vertical-align: top; border-bottom: 1px solid var(--line) }
+.live-table th { background: var(--color-background); position: sticky; top: 0; z-index: 1; box-shadow: 0 -2px var(--color-background); font-weight: 500; font-size: 13px; color: var(--subtle) }
+.live-table th:first-child { width: 15% }
+.live-table td:first-child { color: var(--subtle) }
+.live-table tbody tr:last-child { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, transparent), color-mix(in srgb, var(--gold) 4%, transparent)); box-shadow: inset 3px 0 var(--gold) }
+.live-glossary input { padding: 6px 9px; margin: 12px 0 3px; border-radius: 6px; border: 1px solid var(--line); width: min(300px, 100%) }
+.live-glossary dl div { display: grid; grid-template-columns: 1fr 1fr; padding: 9px 0; gap: 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.live-issues dl { display: flex; flex-wrap: wrap; gap: 16px 5%; padding: 22px 0 }
+.live-issues dt { color: var(--subtle) }
+.live-issues dd { margin-top: 4px; font-size: 22px; font-variant-numeric: tabular-nums }
+@container (max-width: 520px) {
+  .live-nav { padding-bottom: 7px }
+  .live-nav nav { flex-basis: 100% }
+  .live-table th, .live-table td { padding: 8px 6px }
+}
+@media (max-width: 850px) { .run-config > div:first-child > span { display: none } }
+
+/* Task controls stay next to the phase and outside the scrolling translation table. */
+.progress-panel.current-run {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 10px 15px;
+  align-items: center;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  padding: 0;
+}
+.current-run > *, .current-run [role=progressbar] { grid-column: 1 / -1; min-width: 0; margin-top: 0 }
+.current-run .run-heading, .current-run .meter-caption { display: contents }
+.run-heading h2 {
+  display: flex; align-items: center; gap: 10px;
+  grid-area: 1 / 1; font-size: clamp(16px, 1.65vw, 24px); max-width: 27vw;
+}
+.run-heading h2::before { content: ""; width: 9px; height: 9px; background: var(--color-primary); border-radius: 50%; flex: none }
+.run-actions { grid-area: 1 / 4 }
+.run-actions > div { gap: 8px }
+.run-actions button { height: 34px; padding-inline: 13px; font-size: 13px; border-radius: 6px }
+.run-actions button:first-child { order: 2; color: var(--color-muted-foreground); background: transparent; border-color: transparent }
+.run-actions button:last-child { background: var(--color-card); color: var(--color-foreground); border: 1px solid var(--color-border) }
+.run-actions button:hover { color: var(--color-primary) }
+.current-run .meter-caption span { grid-area: 1 / 2; font-size: 14px }
+.current-run .meter-caption strong { grid-area: 1 / 3; color: var(--color-foreground); font-size: 22px }
+.current-run [role=progressbar] { grid-row: 2; height: 10px; margin-block: 1px 3px }
+.current-run [aria-label="动态估算"] { padding: 0; color: var(--color-muted-foreground); background: transparent; gap: 4px }
+.current-run [aria-label="动态估算"] dl { font-size: 13px; row-gap: 5px }
+.current-run [aria-label="动态估算"] dd { color: var(--color-foreground); font-weight: 500 }
+.progress-panel.current-run > .usage-stats {
+  margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 15px;
+  padding: 0; background: transparent;
+}
+.current-run .usage-stats > dl { display: flex; flex-wrap: wrap; gap: 5px 19px }
+.current-run .usage-stats > dl div { display: inline-flex; align-items: baseline; gap: 6px }
+.current-run .usage-stats > dl dd { font-size: 13px; font-weight: 500 }
+.current-run .usage-stats > details { margin: 0 0 0 auto }
+.current-run .usage-stats > details[open] { width: 100% }
+.current-run .usage-stats > p { order: 3 }
+.progress-panel.current-run > .run-details { margin: 0; font-size: 12px }
+.current-run details summary { cursor: pointer }
+.expert .progress-panel.current-run { max-height: none; padding: 0 }
+.expert:has(.current-run) > .fixed { --hairline: var(--color-border) }
+@media (max-width: 1140px) {
+  .current-run .meter-caption span { grid-area: 3 / 1 / 4 / -1; font-size: 12px }
+  .run-heading h2 { grid-column: 1 / 3; max-width: 42vw }
+  .progress-panel.current-run { gap: 7px 11px }
+}
+@media (max-width: 810px) {
+  .run-actions button { padding-inline: 8px }
+  .run-heading h2 { max-width: 31vw }
+}
+
+/* Give the translation table the remaining height, even when the forecast
+   wraps. Earlier stages and error details can still grow the page. */
+.studio-main.task-page:has(.current-run) > main.page {
+  min-height: 0;
+  flex: 1 0 auto;
+  gap: 12px;
+}
+.studio-main.task-page .current-run { flex: none }
+.studio-main.task-page .live-view {
+  flex: 1 0 206px;
+  min-height: 206px;
+  display: flex;
+  flex-direction: column;
+}
+.studio-main.task-page .live-nav { flex: none }
+.studio-main.task-page .live-scroll, .studio-main.task-page .live-glossary {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 0;
+}
+.studio-main.task-page .live-placeholder { margin-block: auto }
+.current-run .run-heading h2 { white-space: normal; line-height: 1.35 }
+.studio-main.task-page .current-run .meter-caption { font-size: 15px }
+@media (max-height: 680px) {
+  .studio-main.task-page .live-view { flex-basis: 163px; min-height: 163px }
+  .studio-main.task-page .current-run { row-gap: 5px }
+  .studio-main.task-page:has(.current-run) > main.page { gap: 6px }
+}

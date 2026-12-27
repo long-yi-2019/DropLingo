@@ -13,9 +13,9 @@ import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const {values: {'upgrade-from': upgrade, displays, distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
+const {values: {'upgrade-from': upgrade, studio, displays, distributions, modes, sharing, refusals, gw082, lycoris, calibration, repair, integrity, lookups}, positionals: [executable]} = parseArgs({
   args: process.argv.slice(2), options: {
-    'upgrade-from': {type:'string'}, displays: {type:'boolean'}, lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
+    'upgrade-from': {type:'string'}, studio: {type:'boolean'}, displays: {type:'boolean'}, lookups: {type:'boolean'}, integrity: {type:'boolean'}, repair: {type:'boolean'}, calibration: {type:'boolean'}, gw082: {type: 'boolean'}, refusals: {type: 'boolean'},
     lycoris: {type: 'boolean'}, sharing: {type: 'boolean'}, distributions: {type: 'boolean'}, modes: {type: 'boolean'},
   }, allowPositionals: true,
 })
@@ -57,6 +57,7 @@ for (const [game, dict] of [['hello', 'zh'], ['japanese', 'ja-zh']]) {
 }
 let requests = 0
 let slowTurn = 0
+let studioLimit = 0
 const sent = []
 let mode = 'normal'
 const greeting = 'おかえり、[guest]！'
@@ -110,6 +111,11 @@ const server = createServer(async (req, res) => {
     }
     if (mode === 'slow' && ++slowTurn >= 2) await wait(2200)
     if (calibration) await wait(380)
+    if (studio) {
+      const turn = requests
+      while (turn > studioLimit && !res.destroyed) await wait(50)
+      if (res.destroyed) return
+    }
     if (mode === 'unauthorized') {
       res.writeHead(401)
       return res.end('test')
@@ -176,12 +182,13 @@ try {
       await cdp.detach()
     }
   }
-  const smallWindow = async name => {
+  const smallWindow = async (name, measure) => {
     const cdp = await page.context().newCDPSession(page)
     try {
       await cdp.send('Emulation.setDeviceMetricsOverride', {width:740,height:560,deviceScaleFactor:1,mobile:false})
       await wait(220)
       await shot(name + '-small')
+      if (measure) await measure(740,560)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 740), 'horizontal window overflow')
     } finally {
       await cdp.send('Emulation.clearDeviceMetricsOverride')
@@ -198,7 +205,216 @@ try {
   await button('选择文件夹').waitFor()
   await page.evaluate(() => document.fonts.ready)
   await shot('home')
-  if (displays) {
+  if (studio) {
+    // Assemble an unpublished bilingual fixture in the temporary profile. Enough
+    // dialogue to keep several real scheduler batches in flight across a pause.
+    const path = join(work,'Letters After Rain')
+    const dir = join(path,'game')
+    await mkdir(join(dir,'gui'),{recursive:true})
+    // The built-in artwork is a two-pose sprite sheet. Use one frame for
+    // the menu fixture and a single thumbnail for the icon-only game.
+    const sheet = await readFile(join(root,'apps/desktop/src/cafe.png'), 'base64')
+    const [cover, icon] = await page.evaluate(async data => {
+      const src = new Image()
+      src.src = 'data:image/png;base64,' + data
+      await src.decode()
+      const width = src.naturalWidth
+      const height = Math.floor(src.naturalHeight / 2) - 2
+      function crop(x, y, w, h) {
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        canvas.getContext('2d').drawImage(src, x,y,w,h, 0,0,w,h)
+        return canvas.toDataURL('image/png').split(',')[1]
+      }
+      return [crop(0,0,width,height), crop(Math.floor(width * .65),height + 4,height,height)]
+    }, sheet)
+    const menu = join(games.japanese.path,'game/gui')
+    await mkdir(menu, {recursive:true})
+    await writeFile(join(menu,'main_menu.png'),cover,'base64')
+    await writeFile(join(dir,'gui/window_icon.png'),icon,'base64')
+    const lines = [
+      'define Mia = Character("Mia")', 'define Alex = Character("Alex")', 'label start:',
+    ]
+    Object.assign(translations, {Mia:'米娅', Alex:'亚历克斯'})
+    function say(who, source, target) {
+      lines.push('    ' + (who === 'm' ? 'Mia ' : who === 'a' ? 'Alex ' : '') + JSON.stringify(source))
+      translations[source] = target
+    }
+    say('', 'The rain had finally stopped.', '雨终于停了。')
+    say('m', 'You are still here?', '你还在这儿？')
+    say('a', 'I was waiting for the rain to stop.', '我在等雨停。')
+    say('m', 'It stopped ten minutes ago.', '十分钟前就停了。')
+    say('a', 'Then I guess I was waiting for you.', '那我想，我是在等你。')
+    say('', 'A packet of letters lay under his cup.', '他的杯子底下压着一沓信。')
+    say('a', 'Each one has a different return address.', '每封信上的回信地址都不一样。')
+    say('m', 'Read them to me in order.', '按顺序念给我听吧。')
+    say('m', 'This one was written on a train.', '这封信是在火车上写的。')
+    say('a', 'How can you tell?', '你怎么看出来的？')
+    say('m', 'Look at the ink.', '看看那些墨迹。')
+    say('m', 'The pen slipped at every turn.', '每到一个弯道，笔尖就会滑一下。')
+    say('', 'A ticket fell out of the envelope.', '一张车票从信封里掉了出来。')
+    say('a', 'A single ticket to the sea.', '一张去海边的单程票。')
+    say('m', 'Turn it over.', '翻过来看看。')
+    say('a', 'There is a name on the back.', '背面写着一个名字。')
+    say('m', 'Do you recognize the handwriting?', '认得这笔迹吗？')
+    say('a', 'My mother used to write like that.', '我妈妈以前就这么写字。')
+    say('m', 'She left something else for you.', '她还给你留了别的东西。')
+    say('', 'Mia opened a battered tin.', '米娅打开了一个旧铁盒。')
+    say('a', 'Is that our old camera?', '是我们那台老相机吗？')
+    say('m', 'There is still film inside.', '里面还有胶卷。')
+    say('a', 'I thought we had lost it.', '我还以为它早就丢了。')
+    say('m', 'You can keep it this time.', '这次就交给你保管啦。')
+    for (const [place, cn] of [
+      ['the harbor','港口'], ['the old town','老城'], ['the lake','湖边'], ['the observatory','天文台'],
+      ['the station','车站'], ['the orchard','果园'], ['the bell tower','钟楼'], ['the island','岛上'],
+      ['the bakery','面包店'], ['the bridge','桥头'], ['the bookshop','书店'], ['the coast','海边'],
+    ]) {
+      say('', 'A postcard from ' + place + '.', '一张来自' + cn + '的明信片。')
+      say('a', 'Do you remember ' + place + '?', '你还记得' + cn + '吗？')
+      say('m', 'I remember the light at ' + place + '.', '我还记得' + cn + '的灯光。')
+      say('a', 'We took a photograph at ' + place + '.', '我们在' + cn + '拍过一张照片。')
+      say('m', 'There was a cat near ' + place + '.', cn + '附近有只猫。')
+      say('a', 'We should visit ' + place + ' again.', '我们该再去一趟' + cn + '。')
+    }
+    say('', '最後の手紙には、住所がなかった。', '最后一封信上没有地址。')
+    say('m', 'これは誰の手紙？', '这是谁的信？')
+    say('a', '君に書いたんだ。', '是我写给你的。')
+    const script = lines.concat('    return','').join('\n')
+    await writeFile(join(dir,'script.rpy'),script)
+    await button('设置').click()
+    await page.getByLabel('Base URL', {exact:true}).fill(endpoint)
+    await page.getByLabel('模型名称', {exact:true}).fill('drop-test')
+    await button('保存设置').click()
+    await button('保存设置').waitFor({state:'hidden'})
+    await pick(games.japanese.path)
+    await button('开始汉化').waitFor()
+    for (const selector of ['.shelf-open img', '.studio-cover img']) {
+      const image = page.locator(selector)
+      await image.waitFor()
+      assert.ok(await image.evaluate(async img => {
+        await img.decode()
+        return img.naturalWidth > 0 && img.src.startsWith('data:image/')
+      }), 'missing local artwork ' + selector)
+    }
+    await shot('studio-cover')
+    await button('添加游戏').click()
+    await pick(path)
+    const thumb = button('打开 Letters After Rain').locator('img[data-kind="icon"]')
+    await thumb.waitFor()
+    await thumb.evaluate(img => img.decode())
+    assert.equal(await page.locator('.studio-cover img').count(), 0, 'do not stretch an icon into a banner')
+    assert.equal(requests, 0, 'artwork and scanning must be offline')
+    const privacy = page.getByRole('switch', {name:'防剧透'})
+    const follow = page.getByRole('switch', {name:'跟随最新'})
+    const table = page.locator('.live-table')
+    const cat = button('三花猫动画')
+    assert.ok(await privacy.isChecked())
+    await cat.click()
+    assert.equal(await cat.getAttribute('aria-pressed'), 'false')
+    await cat.click()
+    await button('开始汉化').click()
+    await preflight().or(page.locator('.live-view')).first().waitFor()
+    if (await preflight().isVisible()) await acceptPreflight(0)
+    await privacy.waitFor()
+    assert.ok(await privacy.isChecked())
+    assert.equal(await table.count(), 0)
+    await privacy.click()
+    await follow.waitFor()
+    assert.ok(await follow.isChecked())
+    // Hold each response until the browser has finished checking the last one.
+    // The first scheduler batch may contain just the two character names.
+    const waitForBatch = async n => {
+      for (let i=0; i<200 && sent.length < n; ++i) await wait(50)
+      assert.ok(sent.length >= n, 'expected fixture batch ' + n)
+    }
+    studioLimit = 1
+    await waitForBatch(2)
+    if (sent[0].items.every(i => ['Mia','Alex'].includes(i.source))) {
+      studioLimit = 2
+      await waitForBatch(3)
+    }
+    await table.getByText(/[a-z] [a-z]/i).first().waitFor()
+    const initial = await table.innerText()
+    assert.ok((await table.locator('tbody td:first-child').allTextContents()).some(t => /Mia|Alex|米娅|亚历克斯/.test(t)))
+    assert.ok(Object.entries(translations).some(([s,t]) => s.length > 8 && initial.includes(s) && initial.includes(t)))
+    const clipped = []
+    const measureLayout = async (width, height) => {
+      const rect = await page.locator('.studio-foot').boundingBox()
+      // Compact mode permits scrolling the workspace, but the inner preview
+      // must still track the newest row at every window size.
+      if (width >= 980 && (!rect || rect.y < 0 || rect.y + rect.height > height + 1))
+        clipped.push({width,height,footer:rect})
+      const row = await table.locator('tbody tr').last().boundingBox()
+      const viewport = await page.locator('.live-scroll').boundingBox()
+      if (!row || !viewport || row.y < viewport.y - 1 || row.y + row.height > viewport.y + viewport.height + 1)
+        clipped.push({width,height,lastRow:row,viewport})
+      const hiddenEdge = await table.evaluate(el => {
+        const edge = el.querySelector('thead th').getBoundingClientRect().bottom
+        return [...el.querySelectorAll('tbody tr')].some(tr => {
+          const r = tr.getBoundingClientRect()
+          return r.top < edge - 1 && r.bottom > edge + 1
+        })
+      })
+      if (hiddenEdge) clipped.push({width,height,partialFirstRow:true})
+    }
+    const cdp = await page.context().newCDPSession(page)
+    try {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {width:1440,height:930,deviceScaleFactor:1,mobile:false})
+      for (const [theme, label] of [['night','黑夜模式'], ['day','白天模式']]) {
+        await button('切换主题').click()
+        await page.getByRole('menuitemradio', {name:label}).click()
+        await page.locator('html[data-theme=' + theme + ']').waitFor()
+        await wait(190)
+        await shot('studio-' + theme)
+        await measureLayout(1440,930)
+      }
+      await cdp.send('Emulation.setDeviceMetricsOverride', {width:1180,height:780,deviceScaleFactor:1,mobile:false})
+      await wait(190)
+      await shot('studio-normal')
+      await measureLayout(1180,780)
+    } finally {
+      await cdp.send('Emulation.clearDeviceMetricsOverride')
+      await cdp.detach()
+    }
+    await smallWindow('studio', measureLayout)
+    assert.deepEqual(clipped, [], 'studio footer or translation row clipped after resize')
+    await follow.click()
+    assert.ok(!await follow.isChecked())
+    const frozen = await table.innerText()
+    studioLimit += 1
+    await waitForBatch(studioLimit + 1)
+    assert.equal(await table.innerText(),frozen)
+    await follow.click()
+    await page.waitForFunction(previous => {
+      const text = document.querySelector('.live-table')?.innerText
+      return text && text !== previous
+    }, frozen)
+    await privacy.click()
+    assert.ok(await privacy.isChecked())
+    assert.equal(await table.count(),0)
+    studioLimit += 1
+    await waitForBatch(studioLimit + 1)
+    const documentText = await page.locator('body').textContent()
+    assert.ok(!Object.entries(translations).some(([s,t]) => s.length > 8 && (documentText.includes(s) || documentText.includes(t))))
+    await button('暂停任务').click()
+    await wait(220)
+    const studioLimitBeforePause = studioLimit
+    studioLimit = Infinity
+    await button('继续汉化').waitFor()
+    const patch = join(dir,'zz_droplingo.rpy')
+    await assert.rejects(access(patch), {code:'ENOENT'})
+    const committed = sent.slice(0,studioLimitBeforePause).flatMap(r => r.items.map(item => item.source))
+    const resume = sent.length
+    await button('继续汉化').click()
+    await button('打开游戏目录').waitFor(afterPlayback)
+    assert.ok(sent.length > resume, 'resume should translate remaining lines')
+    assert.ok(!sent.slice(resume).some(r => r.items.some(item => committed.includes(item.source))))
+    const output = await readFile(patch,'utf8')
+    assert.ok(output.includes('雨终于停了。') && output.includes('是我写给你的。'))
+    assert.equal(await readFile(join(dir,'script.rpy'),'utf8'),script)
+    console.log('PASS native studio artwork, preview privacy, freeze, themes, narrow window, pause and resume')
+  } else if (displays) {
     const path = join(work, '高山驿站')
     const dir = join(path, 'game')
     await mkdir(dir, { recursive:true })
@@ -1104,6 +1320,7 @@ label start:
   }
   throw error
 } finally {
+  studioLimit = Infinity
   await browser?.close()
   if (app.exitCode === null) app.kill()
   server.close()

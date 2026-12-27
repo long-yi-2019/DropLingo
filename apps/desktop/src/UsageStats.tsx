@@ -163,7 +163,7 @@ export function UsageStats({ usage, reused, total }: { usage?: Usage; reused?: n
     ...(usage && usage.cost > 0 ? [{ title: unpriced || unknown || pending ? '部分预估费用' : '预估费用', value: money(usage.cost) }] : []),
   ]
   return (
-    <div className="mt-3 w-full rounded-lg bg-muted px-3 py-2.5 text-left text-xs text-muted-foreground tabular-nums">
+    <div className="usage-stats mt-3 w-full rounded-lg bg-muted px-3 py-2.5 text-left text-xs text-muted-foreground tabular-nums">
       <dl className="grid gap-x-2" style={{gridTemplateColumns: 'repeat(' + metrics.length + ',minmax(0,1fr))'}}>
         {metrics.map(({ title, value }) => <div key={title}>
           <dt>{title}</dt>

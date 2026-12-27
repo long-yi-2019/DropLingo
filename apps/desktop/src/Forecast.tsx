@@ -112,8 +112,8 @@ export function budgetLimits(policy?: Policy) {
     .filter(Boolean).join(' / ')
 }
 
-export function LiveForecast({ forecast: f, policy, usage, started }: {
-  forecast: Forecast; policy?: Policy; usage?: Usage; started: number
+export function LiveForecast({ forecast: f, policy, usage, started, speed }: {
+  forecast: Forecast; policy?: Policy; usage?: Usage; started: number; speed?: number
 }) {
   // The remaining prediction includes requests in flight. Add only settled cost.
   const partial = !usage || usage.unknown || usage.unpriced
@@ -122,6 +122,7 @@ export function LiveForecast({ forecast: f, policy, usage, started }: {
     <section aria-label="动态估算" className="mt-3 grid gap-1 rounded-xl bg-accent px-3 py-2.5 text-xs text-accent-foreground tabular-nums">
       <dl className="flex flex-wrap gap-x-5 gap-y-1 [&>div]:flex [&>div]:gap-1.5 [&_dd]:font-semibold">
         <Elapsed started={started} />
+        {speed != null && <div><dt>速度</dt><dd>{Math.round(speed).toLocaleString()} 条/分</dd></div>}
         <div><dt>预计剩余</dt><dd>{timing(f)}</dd></div>
         <div><dt>{partial ? '剩余费用' : '本游戏预计累计'}</dt>
           <dd>{expenses(f, policy, partial ? 0 : usage.cost)}</dd></div>

@@ -18,6 +18,7 @@ import { AnalysisEstimate, Billing, initialOptions, ModePicker, qualityDraft, Qu
 import { MemoryChoice, UpdateDialog, useTranslationMemory } from './TranslationMemory'
 import { TaskControls } from './TaskControls'
 import { runClock, type Pace } from './UsageStats'
+import { LivePanel, RunPreferences, useLive } from './Live'
 import { Studio } from './Studio'
 import { useLibrary, type LibraryApi } from './library'
 import { DropArea, GameCard, ModelSummary, ProgressPanel, ScanPanel, SuccessPanel } from './Workspace'
@@ -39,6 +40,8 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
   const [pace, setPace] = useState<Pace>()
   const [reuse, setReuse] = useState(true)
   // Keep the fallback provisional if the initial task read failed.
+  const live = useLive(api)
+  const [fastStyle, setFastStyle] = useState<string>()
   const [selectedMode, setMode] = useState<Mode>()
   const mode = selectedMode ?? 'fast'
   const [quality, setQuality] = useState<QualityDraft>()
@@ -63,7 +66,9 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
     native?.status === 'likely' && !view.game.installed && !tasks.length && !view.game.tasksUnavailable &&
     view.game.count > 0 && view.game.compatibility?.level !== 'blocked'
   const memory = useTranslationMemory(api, view.kind === 'ready' && !expert && !offer ? game : null, mode, task)
-  const next = quality?.options ?? memory.options
+  const defaultsForMode = quality?.options ?? memory.options
+  const next = mode === 'fast' && fastStyle && !defaultsForMode.memorySource
+    ? { ...defaultsForMode, style: fastStyle } : defaultsForMode
   const updating = !resume && (!!next.memorySource || !next.reuse)
   const canOpen = mode === 'expert' && task?.sourceMatches && !updating
   const analyze = mode === 'quality' && !quality && !resume
@@ -92,6 +97,8 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
   async function scan(path: string, completed?: string, previousPath: string | null = null) {
     let listening = true
     preflight.reset()
+    live.reset()
+    setFastStyle(undefined)
     // A rescan can also start from the quality panel after uninstall.
     // A stale draft would block both the picker and drag-and-drop on failure.
     setQuality(undefined)
@@ -258,7 +265,7 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
         setPace(clock.measure(progress))
         setView(current => current.kind === 'translating' ? { ...current, progress } : current)
       }
-      const result = calibration ? await api.translate(update, options, false, calibration) : await api.translate(update, options, resume)
+      const result = await live.run(update, options, calibration ? false : resume, calibration)
       if (calibration && result.calibration) {
         setQuality(undefined)
         setView({ kind: 'ready', game: { ...target, usage: result.usage ?? target.usage,
@@ -412,6 +419,8 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
 
   return (
     <Studio shelf={shelf} game={game} mode={mode} configured={!!settings?.configured} busy={busy}
+      cat={notice?.error ? 'error' : active || operation === '分析游戏' ? 'translating' : done ? 'done' : resume ? 'paused' : 'idle'}
+      footer={game && settings?.model ? settings.model + ' · ' + estimateOptions.style : undefined}
       locked={!!panel || !!preflight.dialog || !!quality} actionsDisabled={setup.disabled} onSettings={setup.onSettings}
       onHelp={() => setPanel('help')} select={choose} onClose={reset} className={'flex min-h-0 flex-col' + (view.kind === 'empty' ? ' home-page' : '') +
       (modes ? ' mode-page' : '') + (modes && quality ? ' quality-page' : '') +
@@ -470,10 +479,17 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
           <QualityPanel {...quality} change={options => setQuality({ ...quality, options })}
             back={() => setQuality(undefined)} refresh={() => preflight.request(() => prepare(view.game))} />
         )}
-        {active && <ProgressPanel game={view.game} progress={view.progress} pace={pace} policy={settings?.policy} calibration={view.calibration} />}
+        {modes && mode !== 'expert' && !view.game.tasksUnavailable &&
+          <RunPreferences key={mode} live={live} options={estimateOptions}
+            setStyle={mode === 'fast' && !resume && !next.memorySource ? setFastStyle : undefined} />}
+        {active && <>
+          <ProgressPanel game={view.game} progress={view.progress} pace={pace} policy={settings?.policy} calibration={view.calibration}
+            controls={<TaskControls api={api} progress={view.progress} canStop={controls.cancel} onError={report} />} />
+          <LivePanel live={live} options={estimateOptions} progress={view.progress} />
+        </>}
         {done && <SuccessPanel game={view.game} task={view.task} pace={pace} open={setPanel} repair={() => setPanel('repairs')} />}
         {!done && !busy && !quality && !pending && !offer && <ModelSummary {...setup} compact={!!notice} inline={modes} />}
-        {!offer && <section className="grid gap-2.5">
+        {!offer && !active && <section className="grid gap-2.5">
           {modes && analyze && !next.memorySource && !comparing &&
             <div className="text-center"><AnalysisEstimate game={view.game} /></div>}
           {modes && <Billing game={view.game} settings={settings} preflight={preflight} />}
@@ -485,8 +501,6 @@ export default function App({ api, library }: { api: Bridge, library?: LibraryAp
             <Button size="lg" variant="outline" onClick={cancel} disabled={cancelling}>跳过显示检查，保留补丁</Button>
           ) : operation === '分析游戏' ? (
             <TaskControls api={api} canStop onError={report} />
-          ) : active ? (
-            <TaskControls api={api} progress={view.progress} canStop={controls.cancel} onError={report} />
           ) : !operation && !pending && (
             <div className="flex gap-3">
               {controls.uninstall && (

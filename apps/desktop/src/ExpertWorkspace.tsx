@@ -11,6 +11,7 @@ import { ReuseSavings, runClock, Speed, type Pace } from './UsageStats'
 import { Glossary, Preferences, validateOptions } from './ExpertOptions'
 import { AnalysisEstimate, analysisSource, Billing, savedOptions } from './Modes'
 import { TaskControls } from './TaskControls'
+import { LivePanel, useLive } from './Live'
 import { ProgressPanel } from './Workspace'
 import type { Preflight } from './Preflight'
 import { actions, analyzeGame, describeError, formatIssues, qualityCounts, savedStage } from './workflow'
@@ -42,6 +43,7 @@ type Operation = '翻译' | '重译选中条目' | '分析游戏' | '保存译�
 type Notice = { text: string; error?: boolean }
 
 export function ExpertWorkspace({ api, game, settings, task, preflight, onSettings, onPublish, onTask, onBack }: Props) {
+  const live = useLive(api)
   const [tab, setTab] = useState<typeof tabs[number]['id']>('rows')
   const [draft, setDraft] = useState<Options>()
   const [suggestions, setSuggestions] = useState<{ world?: string; terms: Map<string, Term> }>()
@@ -135,7 +137,7 @@ export function ExpertWorkspace({ api, game, settings, task, preflight, onSettin
         const update = (p: Progress) => {
           if (listening) { setProgress(p); setPace(clock.measure(p)) }
         }
-        const next = calibration ? await api.translate(update, saved, true, calibration) : await api.translate(update, saved, resume)
+        const next = await live.run(update, saved, calibration ? true : resume, calibration)
         changeTask(next)
         if (calibration && next.calibration) {
           setConfirm('trialResult')
@@ -296,14 +298,18 @@ export function ExpertWorkspace({ api, game, settings, task, preflight, onSettin
 
       {operation && (
         <div className="fixed inset-0 z-10 grid place-items-center bg-overlay">
-          <div className="grid max-h-dvh w-[min(560px,90vw)] gap-4 overflow-y-auto rounded-2xl bg-card p-5 shadow-dialog" role="status">
-            {running ? <ProgressPanel game={game} progress={progress} expert pace={pace} policy={settings.policy} calibration={trial} /> :
+          <div className={cn("grid max-h-[94dvh] gap-4 overflow-y-auto rounded-2xl bg-card p-5 shadow-dialog", running ? 'w-[min(980px,94vw)]' : 'w-[min(560px,90vw)]')} role={running ? 'region' : 'status'} aria-label={operation}>
+            {running ? <>
+              <ProgressPanel game={game} progress={progress} expert pace={pace} policy={settings.policy} calibration={trial}
+                controls={<TaskControls api={api} progress={progress} canStop={actions({kind:'translating',game,progress}, true).cancel}
+                  onError={error => setStopError(describeError(error))} />} />
+              <LivePanel live={live} options={saved} progress={progress} />
+            </> :
               <p className="flex items-center justify-center gap-2 py-5"><LoaderCircle className="size-5 animate-spin text-primary" />
                 正在{operation}…</p>}
             {stopError && <p role="alert" className="text-destructive">{stopError}</p>}
-            {operation !== '保存配置' && operation !== '保存译文' && (
-              <TaskControls api={api} progress={running ? progress : undefined}
-                canStop={!running || actions({ kind: 'translating', game, progress }, true).cancel}
+            {!running && operation !== '保存配置' && operation !== '保存译文' && (
+              <TaskControls api={api} canStop
                 onError={error => setStopError(describeError(error))} />
             )}
           </div>

@@ -1985,3 +1985,88 @@ it('v06 points budget failures to settings without suggesting a model format err
   expect(warning).not.toHaveTextContent('JSON')
 })
 
+
+it('keeps live preview private until requested, freezes rows, and clears hidden text on stale updates', async () => {
+  let emit!: (p: Progress) => void
+  const active = vi.fn(async (_show: boolean) => {})
+  const { user, drop } = mount({ setPreview: active, translate: report => {
+    emit = report
+    return new Promise(() => {})
+  } })
+  await drop()
+  await user.click(button('开始汉化'))
+  function send(id: number) {
+    act(() => emit({ done:id, total:48, stage:'translating', preview:[
+      { id, speaker:'Mia', source:'source-' + id, target:'第' + id + '句' },
+    ] }))
+  }
+  await waitFor(() => expect(emit).toBeDefined())
+  send(1)
+  const privacy = () => screen.getByRole('switch', { name:'防剧透' })
+  expect(privacy()).toBeChecked()
+  expect(screen.queryByText('source-1')).toBeNull()
+  await user.click(privacy())
+  expect(active).toHaveBeenCalledWith(true)
+  send(2)
+  expect(await screen.findByText('第2句')).toBeVisible()
+  expect(screen.getByText('Mia')).toBeVisible()
+  await user.click(screen.getByRole('switch', {name:'跟随最新'}))
+  send(3)
+  expect(screen.queryByText('第3句')).toBeNull()
+  expect(screen.getByText('第2句')).toBeVisible()
+  await user.click(screen.getByRole('switch', {name:'跟随最新'}))
+  expect(screen.getByText('第3句')).toBeVisible()
+  await user.click(privacy())
+  expect(active).toHaveBeenLastCalledWith(false)
+  send(4)
+  expect(screen.queryByText('Mia')).toBeNull()
+  expect(screen.queryByText(/source-/)).toBeNull()
+  await user.click(button('问题记录'))
+  expect(screen.getByRole('progressbar', { name:'汉化进度' })).toBeVisible()
+  expect(button('暂停任务')).toBeEnabled()
+})
+
+it('opts in from setup for one run and restores the spoiler guard after cancellation', async () => {
+  const submit = vi.fn<Bridge['translate']>(async (_report, _options, _resume, _limits, preview) => {
+    if (preview) throw Error('已取消本轮翻译')
+    throw Error('未开启预览')
+  })
+  const { user, drop } = mount({ translate:submit })
+  await drop()
+  await user.click(screen.getByRole('switch', {name:'防剧透'}))
+  await user.click(button('开始汉化'))
+  expect(await screen.findByText(/已取消本轮翻译/)).toBeVisible()
+  expect(screen.getByRole('switch', {name:'防剧透'})).toBeChecked()
+})
+
+it('passes the selected translation style from setup to the new fast task', async () => {
+  const translate = vi.fn<Bridge['translate']>().mockResolvedValue({ ...paused, installed:true, done:48 })
+  const { user, drop } = mount({ translate })
+  await drop()
+  await user.click(button('翻译配置'))
+  await user.click(button('忠于原文'))
+  await user.click(button('开始汉化'))
+  await waitFor(() => expect(translate).toHaveBeenCalledWith(expect.any(Function), { ...fast, style:'忠于原文' }, false))
+})
+
+it('keeps term text out of the live expert glossary until the player reveals the run', async () => {
+  const options = { ...expertOptions, terms:[suggestion] }
+  const user = await openExpert({
+    prepareExpert: async () => ({ ...project, options }),
+    translate: async emit => {
+      emit({ done:1, total:48, stage:'translating' })
+      return new Promise(() => {})
+    },
+    setPreview: async () => {},
+  })
+  await user.click(button('批量翻译'))
+  const tracking = within(await screen.findByRole('region', {name:'翻译跟踪'}))
+  await user.click(tracking.getByRole('button', {name:'术语表'}))
+  expect(tracking.queryByText(suggestion.source)).toBeNull()
+  await user.click(tracking.getByRole('switch', {name:'防剧透'}))
+  expect(await tracking.findByText(suggestion.target)).toBeVisible()
+  await user.type(tracking.getByRole('searchbox'), 'missing-xyz')
+  expect(tracking.queryByText(suggestion.source)).toBeNull()
+  await user.click(tracking.getByRole('switch', {name:'防剧透'}))
+  expect(tracking.queryByRole('searchbox')).toBeNull()
+})

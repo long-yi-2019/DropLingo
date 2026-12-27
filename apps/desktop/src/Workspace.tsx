@@ -188,7 +188,8 @@ export function ScanPanel({ progress }: { progress: ScanProgress | null }) {
   )
 }
 
-export function ProgressPanel({ game, progress, expert, pace, policy, calibration }: {
+export function ProgressPanel({ game, progress, expert, pace, policy, calibration, controls }: {
+  controls?: ReactNode
   game: Game, progress: Progress | null, expert?: boolean, pace?: Pace, policy?: Policy, calibration?: Calibration
 }) {
   const [started] = useState(() => performance.now())
@@ -203,7 +204,7 @@ export function ProgressPanel({ game, progress, expert, pace, policy, calibratio
   const title = cooling ? '服务异常，已暂停发送' : retrying ? '正在自动修复异常译文' :
     calibration ? '正在试译并估算' : check ? '正在进行 ' + check : checking
     ? (done === total ? '安装前正在复查游戏文件' : '翻译前正在复查游戏文件')
-    : writing ? '正在安装补丁' : '正在汉化 ' + game.name
+    : writing ? '正在安装补丁' : '正在翻译'
   const meter = check && progress?.pipelineTotal ? { done: progress.pipelineDone ?? 0, total: progress.pipelineTotal } : { done, total }
   const verified = (recovery?.queued || recovery?.unresolved ? '已处理 ' : '已校验 ') + done.toLocaleString() + ' / ' + total.toLocaleString() + ' 条'
   const caption = calibration ? '全篇' + verified
@@ -211,10 +212,10 @@ export function ProgressPanel({ game, progress, expert, pace, policy, calibratio
   const steps = ['扫描游戏', '提取文本', 'AI 翻译与校验', expert || calibration ? '保存至工作区' : '生成并安装补丁']
   if (check && stage !== 'review') steps.splice(3, 0, check)
   return (
-    <section className="progress-panel flex grow flex-col justify-center rounded-2xl border bg-card p-8 shadow-card">
-      <div className="flex items-center gap-3">
-        <LoaderCircle className="size-6 animate-spin text-primary" />
+    <section className="progress-panel current-run">
+      <div className="run-heading">
         <h2 className="truncate text-xl font-semibold">{title}</h2>
+        <div className="run-actions">{controls}</div>
       </div>
       <Meter key={stage} label="汉化进度" caption={caption} progress={calibration ? { done, total } : meter} />
       {!calibration && progress && (check || progress.corrected || progress.flagged) ? (
@@ -223,16 +224,16 @@ export function ProgressPanel({ game, progress, expert, pace, policy, calibratio
           <span>{qualityCounts(progress)}</span>
         </div>
       ) : null}
-      {recovery && !checking && !writing && <div className="mt-2"><RecoveryCounts recovery={recovery} live /></div>}
+      {recovery && !!(recovery.repaired || recovery.queued || recovery.unresolved) && !checking && !writing && <div className="mt-2"><RecoveryCounts recovery={recovery} live /></div>}
       {cooling ? <Cooldown key={recovery?.waitSeconds} seconds={recovery?.waitSeconds ?? 0} /> :
-        progress?.forecast ? <LiveForecast forecast={progress.forecast} policy={policy} usage={progress.usage} started={started} /> : <Speed pace={pace} />}
+        progress?.forecast ? <LiveForecast forecast={progress.forecast} policy={policy} usage={progress.usage} started={started} speed={pace?.minutes} /> : <Speed pace={pace} />}
       <UsageStats usage={progress?.usage} reused={progress?.reused} total={total} />
-      <Steps labels={steps} current={writing || steps.length > 4 ? 3 : 2} />
-      <p className="mt-5 text-[13px] text-muted-foreground">{calibration
-        ? '试译上限 ' + calibration.batches + ' 批 · ' + calibration.requests + ' 次请求 · ' + calibration.tokens.toLocaleString() + ' Token。估算覆盖剩余全篇。'
-        : '每批校验通过后自动保存。暂停或取消后可继续，已发请求仍可能计费。'}</p>
-      <details className="mt-5 text-[13px] text-muted-foreground">
+      {calibration && <p className="text-[13px] text-muted-foreground">
+        试译上限 {calibration.batches} 批 · {calibration.requests} 次请求 · {calibration.tokens.toLocaleString()} Token。估算覆盖剩余全篇。</p>}
+      <details className="run-details text-[13px] text-muted-foreground">
         <summary>查看详细信息</summary>
+        <Steps labels={steps} current={writing || steps.length > 4 ? 3 : 2} />
+        <p className="mt-2">每批校验通过后自动保存。暂停或取消后可继续，已发请求仍可能计费。</p>
         <p className="mt-2">进度按当前阶段计算。翻译后的检查、精校和生成补丁可能需要额外时间，请保持游戏关闭。</p>
       </details>
     </section>
