@@ -28,6 +28,19 @@
 | 本版测过什么，还有哪些限制 | [版本记录与验收截图](../CHANGELOG.md) |
 | 开发和维护时要同步哪些信息 | [迭代与维护](process.md) |
 
+## V1.1 桌面回归
+
+加载 `. ./scripts/dev-env.ps1` 后在脱敏仓库内开发。所有测试副本留在项目 `target` 内，保留的私人资料放在 Git 忽略的 `workspaces` 内。下列原生窗口用例使用隔离配置、自写英日样例和本机模拟接口。运行时不要操作测试窗口。
+
+```powershell
+$app = 'dist/DropLingo-1.1.0-rc.1-windows-x64/DropLingo.exe'
+node scripts/test-desktop.mjs $app --studio
+node scripts/test-desktop.mjs $app --displays
+node scripts/test-desktop.mjs $app --modes --upgrade-from dist/DropLingo-1.0.1-windows-x64/DropLingo.exe
+```
+
+前端测试同时覆盖昼夜主题、游戏库、预览开关和专家任务。Rust 回归覆盖 Windows 缩略图、并发批次、拒译、修复与预览生命周期。正式发布前仍须执行完整发布清单。
+
 ## V1.0.1 界面补全复测
 
 从 D 盘检出目录运行 `. ./scripts/dev-env.ps1`，随后使用下文的 Rust、前端及桌面构建命令。完成便携目录后可单独验证。
