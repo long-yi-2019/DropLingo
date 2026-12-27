@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import App from './App'
@@ -148,4 +148,41 @@ it('keeps an installed patch visible when another mode has a draft', async () =>
   expect(summarize({ ...first, installed: true, tasks: [task, { ...task, options: initialOptions('quality'),
     installed: true, done: 20 }] })).toMatchObject({ status: 'installed', done: 20 })
   expect(summarize({ ...first, tasks: [{ ...task, done: 0 }] })).toMatchObject({ status: 'scanned' })
+})
+
+it('resolves local artwork independently and never puts a square game icon on the banner', async () => {
+  const image = 'data:image/png;base64,AA=='
+  const { user } = mount(initial, {}, { cover: async path => ({
+    kind: path === first.path ? 'cover' : 'icon', src: image,
+  }) })
+  await waitFor(() => expect(button('打开 Night Train').querySelector('img')).toHaveAttribute('src', image))
+  expect(document.querySelector('.studio-cover img')).toHaveAttribute('src', image)
+  await user.click(button('打开 Silver Moon'))
+  await waitFor(() => expect(button('打开 Silver Moon')).toHaveAttribute('aria-current', 'true'))
+  expect(button('打开 Silver Moon').querySelector('img')).toHaveAttribute('src', image)
+  expect(document.querySelector('.studio-cover img')).toBeNull()
+})
+
+it('rejects remote local artwork URLs and falls back if the thumbnail cannot be read', async () => {
+  const { user } = mount(initial, {}, { cover: async path => {
+    if (path !== first.path) throw Error('offline')
+    return { kind: 'cover', src: 'https://example.invalid/cover.jpg' }
+  } })
+  await screen.findByRole('button', { name: '开始汉化' })
+  expect(button('打开 Night Train')).toHaveTextContent('N')
+  expect(document.querySelector('img[src^="http"]')).toBeNull()
+  await user.click(button('打开 Silver Moon'))
+  expect(button('打开 Silver Moon').querySelector('img')).toBeNull()
+})
+
+it('uses a local fallback for an undecodable declared cover, then returns to the book on double failure', async () => {
+  const src = 'data:image/webp;base64,AACD'
+  const fallbackSrc = 'data:image/png;base64,CCE='
+  mount(initial, {}, { cover: async () => ({ kind:'cover', src, fallbackSrc }) })
+  const art = () => button('打开 Night Train').querySelector('img')
+  await waitFor(() => expect(art()).toHaveAttribute('src', src))
+  fireEvent.error(art()!)
+  expect(art()).toHaveAttribute('src', fallbackSrc)
+  fireEvent.error(art()!)
+  expect(art()).toBeNull()
 })

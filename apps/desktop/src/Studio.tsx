@@ -8,7 +8,8 @@ import { Dialog } from './components/ui/dialog'
 import type { Game, Mode } from './bridge'
 import { describe, gameTitle, type LibraryEntry, type Shelf } from './library'
 import { ThemePicker } from './theme'
-import { Calico } from './Calico'
+import { Calico, type CalicoState } from './Calico'
+import { Artwork } from './Artwork'
 import './shell.css'
 
 const titleOf = { fast: '快速模式', quality: '质量模式', expert: '专家模式' }
@@ -28,12 +29,16 @@ type ShellProps = {
   onClose: () => void
   select: (source: string | boolean, oldPath?: string) => void
   className: string
+  cat?: CalicoState
+  footer?: string
 }
 
-function Cover({ game, mode }: Pick<ShellProps, 'game' | 'mode'>) {
+function Cover({ game, mode, shelf }: Pick<ShellProps, 'game' | 'mode' | 'shelf'>) {
   const name = game && gameTitle(game)
   const version = game?.compatibility?.version
   return <section className="studio-cover">
+    {game && shelf.entries.some(e => !e.missing && e.path === game.path) &&
+      <Artwork key={game.path} path={game.path} load={shelf.cover} banner />}
     <div>
       <h2 title={name ?? undefined} dir="auto">{name || 'DropLingo'}</h2>
       <p>{game ? <>
@@ -44,14 +49,17 @@ function Cover({ game, mode }: Pick<ShellProps, 'game' | 'mode'>) {
   </section>
 }
 
-function Entry({ entry, current, open, manage }: {
+function Entry({ entry, current, open, manage, load }: {
+  load: Shelf['cover']
   entry: LibraryEntry, current: boolean, open: () => void, manage: () => void
 }) {
   const seed = [...entry.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 7, 0)
   return <li className="shelf-entry" data-selected={current}>
     <button type="button" title={entry.path} aria-label={'打开 ' + entry.name} aria-current={current}
       className="shelf-open" onClick={open}>
-      <span className={'book book-' + seed} aria-hidden="true">{Array.from(entry.name)[0]}</span>
+      <span className={'book book-' + seed} aria-hidden="true">{Array.from(entry.name)[0]}
+        {!!load && !entry.missing && <Artwork path={entry.path} load={load} />}
+      </span>
       <span className="shelf-copy">
         <strong dir="auto">{entry.name}</strong>
         <small>{entry.pinned && <Pin size={12} aria-label="已置顶" />}{describe(entry)}</small>
@@ -62,7 +70,7 @@ function Entry({ entry, current, open, manage }: {
   </li>
 }
 
-function Library({ shelf, game, select, busy, locked, onSettings, onHelp, onClose, actionsDisabled, closeDrawer }:
+function Library({ shelf, cat, game, select, busy, locked, onSettings, onHelp, onClose, actionsDisabled, closeDrawer }:
   Omit<ShellProps, 'className' | 'children' | 'mode' | 'configured'> & { closeDrawer: () => void }) {
   const [removing, setRemoving] = useState(false)
   const [query, setQuery] = useState<string | null>(null)
@@ -102,12 +110,12 @@ function Library({ shelf, game, select, busy, locked, onSettings, onHelp, onClos
       </>}
     </div>
     <div className="shelf-list">
-      {entries.length ? <ul>{entries.map(e => <Entry key={e.path} entry={e} current={e.path === game?.path}
+      {entries.length ? <ul>{entries.map(e => <Entry key={e.path} entry={e} load={shelf.cover} current={e.path === game?.path}
         open={() => inspect(e)} manage={() => setMenu({ entry: e, action: 'manage' })} />)}</ul>
         : <div className="shelf-empty"><LibraryBig size={22} />
           <p>{term ? '未找到匹配的游戏' : '扫描后，游戏会出现在这里'}</p></div>}
     </div>
-    <Calico />
+    <Calico state={cat} />
     <div className="shelf-bottom">
       <button type="button" disabled={busy} onClick={onHelp}><CircleHelp size={17} />使用帮助</button>
       <button type="button" disabled={actionsDisabled} onClick={onSettings}><Settings size={17} />设置</button>
@@ -183,11 +191,11 @@ export function Studio({ className, children, configured, mode, ...props }: Shel
       {shelf.error && <div className="studio-alert" role="status">{shelf.error}
         <button type="button" aria-label="关闭游戏库提示" onClick={shelf.dismiss}><X size={16} /></button>
       </div>}
-      <Cover game={game} mode={mode} />
+      <Cover game={game} mode={mode} shelf={shelf} />
       {children}
       <footer className="studio-foot">
-        <span><Check size={14} />{game ? '任务原文、译文和术语保存在本机，删除记录不会卸载补丁。' : '游戏与补丁由本机读取'}</span>
-        <span>DropLingo · 1.1 预览版</span>
+        <span><Check size={14} />{props.cat === 'translating' ? '每批校验后自动保存，已发请求可能计费' : game ? '任务原文、译文和术语保存在本机，删除记录不会卸载补丁。' : '游戏与补丁由本机读取'}</span>
+        <span>{props.footer || 'DropLingo · 1.1 预览版'}</span>
       </footer>
     </div>
   </div>

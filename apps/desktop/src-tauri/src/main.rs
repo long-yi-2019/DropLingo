@@ -13,7 +13,7 @@ use droplingo_desktop::{
         },
         GameInfo, Jobs, ScanProgress, Translation,
     },
-    library::{Library, LibraryEntry, LibraryStore},
+    library::{Library, LibraryCover, LibraryEntry, LibraryStore},
     package,
     settings::{Settings, SettingsInput, SettingsStore},
     store::{memory::MemorySource, NotePage, Page},
@@ -54,6 +54,16 @@ async fn background<T: Send + 'static>(
 #[tauri::command]
 async fn library_list(state: AppState<'_>) -> Result<Library, String> {
     background(state, |app| app.library.list()).await
+}
+
+#[tauri::command]
+async fn library_cover(state: AppState<'_>, path: String) -> Result<Option<LibraryCover>, String> {
+    background(state, move |app| app.library.cover(&path)).await
+}
+
+#[tauri::command]
+fn set_preview(state: AppState<'_>, enabled: bool) -> Result<(), String> {
+    state.jobs.set_preview(enabled)
 }
 
 #[tauri::command]
@@ -149,6 +159,7 @@ async fn run_task(
     options: Options,
     resume: bool,
     calibration: Option<Calibration>,
+    preview: Option<bool>,
     progress: Channel<TaskProgress>,
 ) -> Result<Task, String> {
     background(state, move |app| {
@@ -160,8 +171,22 @@ async fn run_task(
             }
         };
         match calibration {
-            Some(cap) => app.jobs.calibrate(&w, &provider, options, cap, report),
-            None => app.jobs.run_task(&w, &provider, options, resume, report),
+            Some(cap) => app.jobs.calibrate_with_preview(
+                &w,
+                &provider,
+                options,
+                cap,
+                preview.unwrap_or(false),
+                report,
+            ),
+            None => app.jobs.run_with_preview(
+                &w,
+                &provider,
+                options,
+                resume,
+                preview.unwrap_or(false),
+                report,
+            ),
         }
     })
     .await
@@ -691,6 +716,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             library_list,
+            library_cover,
+            set_preview,
             library_remember,
             library_pin,
             library_remove,

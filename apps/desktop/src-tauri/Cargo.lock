@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-app"
-version = "1.0.1"
+version = "1.1.0-rc.1"
 dependencies = [
  "droplingo-desktop",
  "rfd",
@@ -641,7 +641,7 @@ dependencies = [
 
 [[package]]
 name = "droplingo-core"
-version = "1.0.1"
+version = "1.1.0-rc.1"
 dependencies = [
  "flate2",
  "icu_normalizer",
@@ -655,21 +655,24 @@ dependencies = [
 
 [[package]]
 name = "droplingo-desktop"
-version = "1.0.1"
+version = "1.1.0-rc.1"
 dependencies = [
+ "base64 0.22.1",
  "droplingo-core",
  "droplingo-model",
+ "png",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "windows",
  "windows-sys 0.61.2",
  "zip",
 ]
 
 [[package]]
 name = "droplingo-model"
-version = "1.0.1"
+version = "1.1.0-rc.1"
 dependencies = [
  "aho-corasick",
  "droplingo-core",

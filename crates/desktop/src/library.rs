@@ -11,6 +11,17 @@ use std::{
 #[cfg(test)]
 mod tests;
 
+#[derive(Debug, Serialize)]
+pub struct LibraryCover {
+    kind: &'static str,
+    src: String,
+    #[serde(rename = "fallbackSrc", skip_serializing_if = "Option::is_none")]
+    fallback_src: Option<String>,
+}
+
+#[cfg(windows)]
+mod cover;
+
 #[derive(Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Library {
@@ -144,6 +155,31 @@ impl LibraryStore {
             return Ok(Library::default());
         }
         Self::read(&self.open()?)
+    }
+
+    /// Only a currently registered, still matching local game can supply art.
+    /// Never hold a SQLite connection while decoding or returning an image.
+    pub fn cover(&self, path: &str) -> Result<Option<LibraryCover>, String> {
+        #[cfg(windows)]
+        {
+            use rusqlite::OptionalExtension;
+            if !self.dir.join("library.sqlite3").is_file() {
+                return Ok(None);
+            }
+            let id: Option<String> = self
+                .open()?
+                .query_row("SELECT game_id FROM games WHERE path=?1", [path], |row| {
+                    row.get(0)
+                })
+                .optional()
+                .map_err(db_error)?;
+            Ok(id.and_then(|key| cover::find(path, &key)))
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = path;
+            Ok(None)
+        }
     }
 
     pub fn remember(

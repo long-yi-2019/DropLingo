@@ -270,7 +270,9 @@ export type Game = {
   tasks?: Task[]
   tasksUnavailable?: boolean
 }
+export type PreviewLine = { id: number; speaker: string | null; source: string; target: string }
 export type Progress = {
+  preview?: PreviewLine[]
   recovery?: Recovery
   forecast?: Forecast | null
   usage?: Usage
@@ -306,7 +308,8 @@ export interface Bridge {
   forgetMemory(mode: Mode, id: string): Promise<void>
   tasks(): Promise<Task[]>
   forecast(options: Options, resume: boolean, includeAnalysis: boolean): Promise<Forecast>
-  translate(onProgress: (p: Progress) => void, options: Options, resume: boolean, calibration?: Calibration): Promise<Task>
+  translate(onProgress: (p: Progress) => void, options: Options, resume: boolean, calibration?: Calibration, preview?: boolean): Promise<Task>
+  setPreview(enabled: boolean): Promise<void>
   prepareExpert(options: Options, resume: boolean, replace?: boolean): Promise<Task>
   saveOptions(options: Options): Promise<Task>
   rows(query: Query): Promise<Page>
@@ -357,6 +360,7 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<T>
 
 export const libraryApi: LibraryApi = {
   list: () => call('library_list'),
+  cover: path => call('library_cover', { path }),
   remember: (entry, previousPath) => call('library_remember', { entry, previousPath }),
   pin: (path, pinned) => call('library_pin', { path, pinned }),
   remove: path => call('library_remove', { path }),
@@ -395,8 +399,9 @@ export const bridge: Bridge = {
   forgetMemory: (mode, id) => call('forget_memory', { mode, id }),
   tasks: () => call('tasks'),
   forecast: (options, resume, includeAnalysis) => call('forecast', { options, resume, includeAnalysis }),
-  translate: (onProgress, options, resume, calibration) =>
-    call('run_task', { options, resume, ...(calibration ? { calibration } : {}), progress: new Channel<Progress>(onProgress) }),
+  setPreview: enabled => call('set_preview', { enabled }),
+  translate: (onProgress, options, resume, calibration, preview) =>
+    call('run_task', { options, resume, ...(preview ? { preview } : {}), ...(calibration ? { calibration } : {}), progress: new Channel<Progress>(onProgress) }),
   prepareExpert: (options, resume, replace = false) => call('prepare_expert', { options, resume, replace }),
   saveOptions: options => call('save_options', { options }),
   rows: query => call('rows', query),

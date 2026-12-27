@@ -204,3 +204,174 @@ fn corrupt_database_is_reported_without_resetting_it() {
     assert!(f.library().remember(&f.game("试玩版"), None).is_err());
     assert_eq!(fs::read(&db).unwrap(), b"not a database");
 }
+
+#[cfg(windows)]
+mod covers {
+    use super::*;
+    use base64::{engine::general_purpose::STANDARD, Engine};
+
+    fn write_png(path: &Path, w: u32, h: u32) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut encoder = png::Encoder::new(fs::File::create(path).unwrap(), w, h);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder
+            .write_header()
+            .unwrap()
+            .write_image_data(&vec![255; (4 * w * h) as usize])
+            .unwrap();
+    }
+
+    fn dimensions(cover: &LibraryCover) -> (u32, u32) {
+        let data = STANDARD
+            .decode(cover.src.strip_prefix("data:image/png;base64,").unwrap())
+            .unwrap();
+        let reader = png::Decoder::new(std::io::Cursor::new(data))
+            .read_info()
+            .unwrap();
+        reader.info().size()
+    }
+
+    #[test]
+    fn literal_gui_background_is_preferred_and_cannot_expand_the_art_allowlist() {
+        let f = Fixture::new();
+        let db = f.library();
+        let game = f.game("主菜单");
+        let dir = f.0.join("主菜单/game");
+        let script = dir.join("gui.rpy");
+        db.remember(&game, None).unwrap();
+        write_png(&dir.join("gui/main_menu.png"), 80, 40);
+        write_png(&dir.join("gui/title.png"), 160, 90);
+        write_png(&dir.join("saves/title.png"), 320, 180);
+        let size = || dimensions(&db.cover(&game.path).unwrap().expect("local menu art"));
+        fs::write(
+            &script,
+            "\u{feff}define gui.main_menu_background = 'gui/title.png'   # selected explicitly",
+        )
+        .unwrap();
+        assert_eq!(size(), (160, 90));
+        for value in [
+            "'gui/../saves/title.png'",
+            "'saves/title.png'",
+            "'gui/title.png' + dynamic",
+            "'gui/main_menu.webp'",
+        ] {
+            fs::write(dir.join("gui/main_menu.webp"), b"RIFF\0\0\0\0WEBPcorrupt!").unwrap();
+            fs::write(
+                &script,
+                format!("define gui.main_menu_background = {value}"),
+            )
+            .unwrap();
+            assert_eq!(size(), (80, 40), "{value}");
+        }
+        fs::write(&script, "define gui.main_menu_background = 'gui/title.png'").unwrap();
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&script)
+            .unwrap()
+            .set_len(1 << 20)
+            .unwrap();
+        assert_eq!(size(), (80, 40));
+    }
+
+    #[test]
+    fn declared_static_webp_precedes_same_stem_png_with_or_without_wic_webp() {
+        let f = Fixture::new();
+        let db = f.library();
+        let game = f.game("菜单冲突");
+        let dir = f.0.join("菜单冲突/game");
+        db.remember(&game, None).unwrap();
+        write_png(&dir.join("gui/main_menu.png"), 80, 40);
+        let menu = dir.join("gui/main_menu.webp");
+        // Self-made 112x70 VP8L and 64x48 VP8 solid colour swatches.
+        let lossless = "UklGRiQAAABXRUJQVlA4TBcAAAAvb0ARAAfQ4ZL3rf8BICH8v69E9D+VBgA=";
+        let lossy="UklGRkoAAABXRUJQVlA4ID4AAACQAwCdASpAADAAPm02mEkkIyKhIqgAgA2JZwB2AAAv/zT4QkWAAP7yiH//+YJ+v3z57UP/xQCkcMwAAAAAAA==";
+        let bytes = STANDARD.decode(lossless).unwrap();
+        fs::write(&menu, &bytes).unwrap();
+        let png = db.cover(&game.path).unwrap().unwrap();
+        assert_eq!(dimensions(&png), (80, 40));
+        fs::write(
+            dir.join("gui.rpy"),
+            "define gui.main_menu_background = \"gui/main_menu.webp\"",
+        )
+        .unwrap();
+        for (sample, size) in [(lossless, (112, 70)), (lossy, (64, 48))] {
+            fs::write(&menu, STANDARD.decode(sample).unwrap()).unwrap();
+            let preferred = db.cover(&game.path).unwrap().unwrap();
+            if preferred.src.starts_with("data:image/webp;") {
+                assert_eq!(preferred.src, format!("data:image/webp;base64,{sample}"));
+                assert_eq!(
+                    serde_json::to_value(&preferred).unwrap()["fallbackSrc"],
+                    png.src
+                );
+            } else {
+                assert_eq!(dimensions(&preferred), size);
+            }
+        }
+        fs::write(&menu, &bytes[..26]).unwrap();
+        assert_eq!(db.cover(&game.path).unwrap().unwrap().src, png.src);
+    }
+
+    #[test]
+    fn only_registered_paths_can_load_bounded_cover_before_icon() {
+        let f = Fixture::new();
+        let db = f.library();
+        let game = f.game("书架");
+        let root = f.0.join("书架/game");
+        write_png(&root.join("gui/main_menu.png"), 1600, 900);
+        write_png(&root.join("gui/window_icon.png"), 64, 64);
+        assert!(db.cover(&game.path).unwrap().is_none());
+        db.remember(&game, None).unwrap();
+        let image = db
+            .cover(&game.path)
+            .unwrap()
+            .expect("registered main menu cover");
+        assert_eq!(image.kind, "cover");
+        assert_eq!(dimensions(&image), (960, 540));
+        db.remove(&game.path).unwrap();
+        assert!(db.cover(&game.path).unwrap().is_none());
+    }
+
+    #[test]
+    fn rejected_art_skips_to_valid_icon_without_scanning_story_or_saves() {
+        let f = Fixture::new();
+        let db = f.library();
+        let game = f.game("坏图");
+        let root = f.0.join("坏图/game");
+        db.remember(&game, None).unwrap();
+        write_png(&root.join("saves/cover.png"), 512, 512);
+        write_png(&root.join("images/story/cover.png"), 512, 512);
+        write_png(&root.join("gui/main_menu.png"), 9000, 64);
+        fs::write(root.join("cover.png"), b"<svg/>").unwrap();
+        fs::File::create(root.join("gui/title.png"))
+            .unwrap()
+            .set_len(9 << 20)
+            .unwrap();
+        assert!(db.cover(&game.path).unwrap().is_none());
+        write_png(&root.join("gui/window_icon.png"), 64, 64);
+        let image = db.cover(&game.path).unwrap().expect("window icon fallback");
+        assert_eq!(image.kind, "icon");
+        assert_eq!(dimensions(&image), (64, 64));
+    }
+
+    #[test]
+    fn reads_project_icon_from_selected_executable_location_without_running_it() {
+        let f = Fixture::new();
+        let db = f.library();
+        let mut game = f.game("项目图标");
+        let root = f.0.join("项目图标");
+        let exe = root.join("App.exe");
+        fs::write(&exe, b"not a real exe").unwrap();
+        game.path = exe.to_str().unwrap().to_string();
+        db.remember(&game, None).unwrap();
+        assert!(db.cover(&game.path).unwrap().is_none());
+        fs::write(
+            root.join("icon.ico"),
+            include_bytes!("../../../../apps/desktop/src-tauri/icons/icon.ico"),
+        )
+        .unwrap();
+        let image = db.cover(&game.path).unwrap().expect("local icon");
+        assert_eq!(image.kind, "icon");
+        assert_eq!(dimensions(&image), (128, 128));
+    }
+}

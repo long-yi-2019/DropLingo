@@ -184,3 +184,13 @@ it('v06 keeps usage and memory reads separate from requests and clearing the led
   expect(calls.mock.calls[1][1]).toEqual({ offset: 30, limit: 30 })
   expect(calls.mock.calls[2][1]).toEqual({ expected })
 })
+
+it('enables the preview channel only for opted-in runs and keeps it out of saved translation options', async () => {
+  const calls = vi.fn()
+  mockIPC((cmd, payload) => { calls(cmd, payload); return {} })
+  const options = { mode:'expert' } as Options
+  await bridge.translate(() => {}, options, true, undefined, true)
+  expect(calls).toHaveBeenCalledWith('run_task', { options, resume:true, preview:true, progress:expect.any(Channel) })
+  await bridge.setPreview(false)
+  expect(calls).toHaveBeenLastCalledWith('set_preview', {enabled:false})
+})

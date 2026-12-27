@@ -14,7 +14,9 @@ export type LibraryEntry = {
 }
 export type Library = { entries: LibraryEntry[], lastPath: string | null }
 
+export type LibraryCover = { kind: 'cover' | 'icon', src: string, fallbackSrc?: string }
 export interface LibraryApi {
+  cover?(path: string): Promise<LibraryCover | null>
   list(): Promise<Library>
   remember(entry: LibraryEntry, previousPath: string | null): Promise<Library>
   pin(path: string, pinned: boolean): Promise<Library>
@@ -110,7 +112,7 @@ export function useLibrary(api: LibraryApi | undefined, view: View, onRestore: (
     total: view.progress?.total || entry.total,
   }) : items
   return {
-    entries, error, dismiss: () => setError(''), interact, scanned,
+    cover: api?.cover, entries, error, dismiss: () => setError(''), interact, scanned,
     pin: (e: LibraryEntry) => mutate(service => service.pin(e.path, !e.pinned)),
     remove: (e: LibraryEntry) => mutate(service => service.remove(e.path)),
   }
