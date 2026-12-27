@@ -2,7 +2,7 @@
 
 [项目首页](README.md) · [玩家手册](docs/guide.md) · [开发指南](docs/development.md) · [系统设计和流程图](docs/architecture.md) · [版本记录](CHANGELOG.md) · [迭代与维护](docs/process.md)
 
-**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。V1.1 已合入 V1.0.1 的动态界面翻译与补丁补全，1.1.0-rc.1 本地候选版待验收。
+**Windows V1.0.0 已正式发布。** [下载便携版](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip) · [GitHub Release](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [实测与校验值](docs/verification/v1.0.0/README.md) · [分发说明](docs/third-party.md)。V1.1 已合入 V1.0.1 的动态界面翻译与补丁补全，1.1.0-rc.1 已通过本地验收。
 
 **早期记录**　[V0.8.4 验收](docs/verification/v0.8.4/README.md)中长样本自动修复 5/7，低于 95% 目标，2 条保留原文，可手动补译。
 
@@ -33,7 +33,7 @@
 | 5.7 | V0.9.2 · 体验与可靠性 | 首次使用、失败恢复、备份及撤回 | 已完成，整包复验通过 |
 | 6 | V1.0 RC → V1.0 · Windows 发布 | 干净环境、游戏验收、许可清点及本地候选包 | 已验收并发布 V1.0.0 |
 | 6.1 | V1.0.1 · 翻译引擎 | 最终显示文本提取、覆盖检查、补丁增量修复 | 已完成本地验收 |
-| 7 | V1.1 · 桌面前端重构 | 游戏库与本地封面、昼夜布局、三花猫、实时译文和防剧透 | 本地候选版待验收 |
+| 7 | V1.1 · 桌面前端重构 | 游戏库与本地封面、昼夜布局、三花猫、实时译文和防剧透 | 候选版已通过本地验收 |
 | 8 | V1.x · APK | 在电脑上翻译 Android 安装包，另行评估安装及存档影响 | 后置 |
 
 Agent 与 APK 后置。后续新增版本先确认计划。
@@ -41,8 +41,8 @@ Agent 与 APK 后置。后续新增版本先确认计划。
 ## V1.1 · 分段验收
 
 1. **首轮已完成**　已完成本地游戏库、昼夜模式和主界面布局。已验证旧版暂停任务续传、目录移动、窄窗口和重启恢复。参见[预览版用法](docs/guide.md#v11-预览版的游戏库)和[测试记录](CHANGELOG.md)。
-2. **第二轮待验收**　游戏封面和图标自动识别、三花猫动画、三档任务配置与进度、[实时译文与防剧透](docs/guide.md#翻译时查看进度与译文)、本轮术语和问题统计。已用隔离环境验证旧任务续传和补丁补全。
-3. **下一步**　验收本地候选版，确认后再进行完整发布回归及正式分发。
+2. **第二轮已验收**　游戏封面和图标自动识别、三花猫动画、三档任务配置与进度、[实时译文与防剧透](docs/guide.md#翻译时查看进度与译文)、本轮术语和问题统计。已用隔离环境验证旧任务续传和补丁补全。
+3. **下一步**　正式发布前进行完整回归，确认后再分发便携包。
 
 ## V1.0.1 · 动态界面翻译
 
