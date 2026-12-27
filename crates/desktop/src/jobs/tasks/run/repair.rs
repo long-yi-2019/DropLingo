@@ -173,6 +173,7 @@ impl Runner<'_> {
                 }
             }
             store.save_auto(std::slice::from_ref(&row), &[], None)?;
+            self.record(std::slice::from_ref(&row));
             translated.insert(id, row.target);
         }
         Ok(())

@@ -4,6 +4,7 @@ use serde_json::Value;
 mod calibration;
 mod estimates;
 mod integrity;
+mod live_preview;
 mod preflight;
 mod recovery;
 

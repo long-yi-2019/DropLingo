@@ -4,6 +4,7 @@ mod watch;
 use crate::store::{REFUSED_INITIAL, REFUSED_POLISH, REFUSED_REVIEW};
 
 pub(super) struct Runner<'a> {
+    pub live: &'a live::Stream,
     pub replay: crate::store::reuse::Replay,
     pub rules: RuleSet,
     pub fixed: HashMap<String, String>,
@@ -352,6 +353,7 @@ impl Runner<'_> {
                 let stage = (sample.is_some() && translated.len() + work.rows.len() == total)
                     .then_some(("consistency", 0, total));
                 work.commit_at(store, stage)?;
+                self.record(&work.rows);
                 self.progress(
                     store,
                     progress,
@@ -505,6 +507,7 @@ impl Runner<'_> {
                     Some(("polish", end, total)),
                     &work.answers,
                 )?;
+                self.record(&work.rows);
                 translated.extend(work.rows.into_iter().map(|u| (u.id, u.target)));
                 cursor = end;
                 self.progress(store, progress, "polish", cursor, None)?;
@@ -513,6 +516,10 @@ impl Runner<'_> {
         self.check()?;
         store.save_auto(&[], &[], Some(("complete", total, total)))?;
         Ok(translated)
+    }
+
+    fn record(&self, rows: &[Update]) {
+        self.live.record(rows, |id| self.entry(id));
     }
 
     fn progress(
@@ -587,6 +594,7 @@ impl Runner<'_> {
                     }
                     Event::Finished(Ok(batch)) => {
                         batch.commit(store)?;
+                        self.record(&batch.rows);
                         let id = batch.rows.first().map(|r| r.id);
                         completed.extend(batch.rows);
                         ("translating", id)
@@ -617,6 +625,11 @@ impl Runner<'_> {
     }
 }
 
+enum RunKind {
+    Translate { resume: bool },
+    Trial(Calibration),
+}
+
 impl Jobs {
     pub fn run_task(
         &self,
@@ -626,7 +639,26 @@ impl Jobs {
         resume: bool,
         progress: impl FnMut(TaskProgress),
     ) -> Result<Task, String> {
-        self.execute_task(w, model, options, resume, None, progress)
+        self.run_with_preview(w, model, options, resume, false, progress)
+    }
+
+    pub fn run_with_preview(
+        &self,
+        w: &Workspace,
+        model: &dyn Brain,
+        options: Options,
+        resume: bool,
+        preview: bool,
+        progress: impl FnMut(TaskProgress),
+    ) -> Result<Task, String> {
+        self.execute_task(
+            w,
+            model,
+            options,
+            RunKind::Translate { resume },
+            preview,
+            progress,
+        )
     }
 
     pub fn calibrate(
@@ -637,8 +669,20 @@ impl Jobs {
         limits: Calibration,
         progress: impl FnMut(TaskProgress),
     ) -> Result<Task, String> {
+        self.calibrate_with_preview(w, model, options, limits, false, progress)
+    }
+
+    pub fn calibrate_with_preview(
+        &self,
+        w: &Workspace,
+        model: &dyn Brain,
+        options: Options,
+        limits: Calibration,
+        preview: bool,
+        progress: impl FnMut(TaskProgress),
+    ) -> Result<Task, String> {
         limits.validate()?;
-        self.execute_task(w, model, options, false, Some(limits), progress)
+        self.execute_task(w, model, options, RunKind::Trial(limits), preview, progress)
     }
 
     fn execute_task(
@@ -646,13 +690,18 @@ impl Jobs {
         w: &Workspace,
         model: &dyn Brain,
         options: Options,
-        resume: bool,
-        limits: Option<Calibration>,
+        kind: RunKind,
+        preview: bool,
         mut progress: impl FnMut(TaskProgress),
     ) -> Result<Task, String> {
+        let (resume, limits) = match kind {
+            RunKind::Translate { resume } => (resume, None),
+            RunKind::Trial(limits) => (false, Some(limits)),
+        };
         config(&options, false)?;
         let mut selected = self.exclusive()?;
         let selection = selected.as_mut().filter(|s| s.count > 0).ok_or(NO_GAME)?;
+        let _session = self.live.start(preview);
         self.cancellable(CANCELLED, |stop| {
             progress(TaskProgress::new(0, selection.count, "checking"));
             let game = selection.before_request(stop)?;
@@ -678,6 +727,7 @@ impl Jobs {
                 plan.set_references(store.references()?);
             }
             let runner = Runner {
+                live: &self.live,
                 replay: w.replay(
                     &store,
                     &options,
@@ -713,6 +763,7 @@ impl Jobs {
                 } else {
                     p.recovery = recovery;
                 }
+                p.preview = self.live.take_snapshot();
                 p.usage = model.usage();
                 reused = reused.max(p.reused);
                 p.reused = reused;

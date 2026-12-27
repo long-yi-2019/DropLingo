@@ -6,6 +6,8 @@ pub use prediction::{Calibration, Forecast};
 pub mod display;
 mod incremental;
 pub mod integrity;
+pub(super) mod live;
+pub use live::PreviewLine;
 pub mod patches;
 pub use droplingo_model::usage::{Policy, Usage};
 pub use incremental::Preview;
@@ -260,6 +262,8 @@ pub struct Task {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskProgress {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub preview: Vec<PreviewLine>,
     pub recovery: Recovery,
     pub forecast: Option<Forecast>,
     #[serde(skip)]
@@ -285,6 +289,7 @@ impl TaskProgress {
             recovery: Recovery::default(),
             forecast: None,
             batch_id: None,
+            preview: Vec::new(),
             usage: Usage::default(),
             reused: 0,
             checking: stage == "checking",

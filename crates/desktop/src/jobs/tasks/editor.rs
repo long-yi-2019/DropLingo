@@ -329,6 +329,7 @@ impl Jobs {
             let (metered, _) = w.metered_run(s, model, &options, None)?;
             let model = metered.as_ref().map_or(model, |m| m as &dyn Brain);
             let runner = Runner {
+                live: &self.live,
                 replay: w.replay(&store, &options, s, false)?,
                 selection: s,
                 rules: RuleSet::new(&options.rules, &options.terms)?,

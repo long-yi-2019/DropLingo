@@ -137,3 +137,31 @@ fn a_failed_parallel_review_keeps_a_valid_draft_and_its_sibling() {
         patch.contains("慢批次 [name]") && patch.contains("快批次") && !patch.contains("遗漏变量")
     );
 }
+
+#[test]
+fn live_preview_uses_only_committed_batches_in_completion_order() {
+    let project = Project::new();
+    fs::write(project.script(), SCRIPT).unwrap();
+    let w = Workspace::new(project.0.join("user"), "", "demo");
+    let options = Options {
+        concurrency: 2,
+        ..Default::default()
+    };
+    let jobs = Jobs::default();
+    jobs.scan(&project.0).unwrap();
+    let (release, wait) = mpsc::channel();
+    let model = Independent::new(Some(wait));
+    let mut snapshots = Vec::new();
+    jobs.run_with_preview(&w, &model, options, false, true, |p| {
+        if p.stage == "translating" && p.done > 0 {
+            let event = serde_json::to_value(p).unwrap();
+            snapshots.push(event["preview"].clone());
+            let _ = release.send(());
+        }
+    })
+    .unwrap();
+    assert_eq!(snapshots[0][0]["target"], "快批次");
+    assert_eq!(snapshots[0].as_array().unwrap().len(), 1);
+    assert_eq!(snapshots[1][1]["target"], "慢批次 [name]");
+    assert_eq!(snapshots[1][2]["target"], "第二行");
+}

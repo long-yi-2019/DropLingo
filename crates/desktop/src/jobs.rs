@@ -132,6 +132,7 @@ pub struct Jobs {
     selection: Mutex<Option<Selection>>,
     // Cancellation cannot wait for the selection lock held by a model request.
     phase: AtomicU8,
+    live: tasks::live::Stream,
 }
 
 impl Jobs {

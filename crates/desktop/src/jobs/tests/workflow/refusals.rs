@@ -313,3 +313,25 @@ fn automatic_mode_can_repair_offline_without_touching_healthy_rows_or_drafts() {
         assert_eq!(next.get_usage(&offline).unwrap().requests, 1);
     }
 }
+
+#[test]
+fn live_preview_excludes_declined_lines_on_the_http_progress_channel() {
+    let (_p, w, jobs, options) = project("fast");
+    let (model, worker) = reply(mixed());
+    let mut last = None;
+    jobs.run_with_preview(&w, &model, options, false, true, |p| {
+        let event = serde_json::to_value(&p).unwrap();
+        assert!(!event.to_string().contains("[guest]"));
+        if let Some(lines) = event["preview"].as_array() {
+            last = Some(
+                lines
+                    .iter()
+                    .map(|r| r["target"].as_str().unwrap().to_string())
+                    .collect::<Vec<_>>(),
+            );
+        }
+    })
+    .unwrap();
+    worker.join().unwrap();
+    assert_eq!(last.unwrap(), ["你好！", "再见！"]);
+}

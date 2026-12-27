@@ -258,3 +258,26 @@ fn forecast_includes_the_last_queued_row_until_it_is_resolved() {
     .unwrap();
     assert!(observed);
 }
+
+#[test]
+fn live_preview_excludes_fallbacks_until_a_repair_is_committed() {
+    for fail in [3, 4] {
+        let (_p, w, jobs, options) = fixture("fast");
+        let model = BreakMarkup {
+            fail,
+            ..Default::default()
+        };
+        let mut last = Vec::new();
+        jobs.run_with_preview(&w, &model, options, false, true, |p| {
+            let event = serde_json::to_value(&p).unwrap();
+            if let Some(lines) = event["preview"].as_array() {
+                assert!(!event.to_string().contains("坏稿"));
+                assert!(lines.iter().all(|r| r["source"] != r["target"]));
+                last = lines.clone();
+            }
+        })
+        .unwrap();
+        assert_eq!(last.len(), if fail == 3 { 3 } else { 2 });
+        assert_eq!(last.iter().any(|r| r["target"] == "译Hi [who]!"), fail == 3);
+    }
+}
