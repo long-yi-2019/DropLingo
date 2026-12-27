@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-2864DC?logo=github&amp;logoColor=white" alt="Release v1.0.0"></a>
-  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64 便携版"></a>
-  <a href="docs/verification/v1.0.0/README.md"><img src="https://img.shields.io/badge/Ren%27Py-8.6.2_tested-A43F77" alt="Ren’Py 8.6.2 已测试"></a>
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-2864DC?logo=github&amp;logoColor=white" alt="Release v1.1.0"></a>
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.1.0/DropLingo-1.1.0-windows-x64.zip"><img src="https://img.shields.io/badge/Windows-x64-0078D4" alt="Windows x64 便携版"></a>
+  <a href="https://github.com/long-yi-2019/DropLingo/blob/main/docs/verification/v1.1.0/README.md"><img src="https://img.shields.io/badge/Ren%27Py-8.6.2_tested-A43F77" alt="Ren’Py 8.6.2 已测试"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-237F54" alt="License GPL-3.0-only"></a></p>
 
 <p align="center">
@@ -14,12 +14,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip"><strong>⬇️ 下载 Windows 便携版</strong></a> ·
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/download/v1.1.0/DropLingo-1.1.0-windows-x64.zip"><strong>⬇️ 下载 Windows 便携版</strong></a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#翻译模式">三种模式</a> ·
   <a href="#查漏译">查漏译</a> ·
   <a href="docs/guide.md">玩家手册</a> ·
-  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0">发布说明</a>
+  <a href="https://github.com/long-yi-2019/DropLingo/releases/tag/v1.1.0">发布说明</a>
 </p>
 
 | 《夜班列车》 · 原版 | 安装简中补丁后 |
@@ -41,19 +41,19 @@
 
 <a id="快速开始" name="快速开始"></a>
 
-> **V1.1 候选版已通过本地验收**　游戏库支持[封面、昼夜主题与三花猫](docs/guide.md#v11-预览版的游戏库)，翻译时可[查看最近译文](docs/guide.md#翻译时查看进度与译文)，默认防剧透。已合入 V1.0.1 的[旧补丁补全](docs/guide.md#补全旧补丁中的界面文字)。正式下载仍为 V1.0.0。
+> **V1.1 新功能**　游戏库支持[封面、昼夜主题与三花猫](docs/guide.md#v11-游戏库)，翻译时可[查看最近译文](docs/guide.md#翻译时查看进度与译文)，默认防剧透。已合入 V1.0.1 的[旧补丁补全](docs/guide.md#补全旧补丁中的界面文字)。
 
 ## 🚀 快速开始
 
-**[下载 DropLingo 1.0.0 · Windows x64](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/DropLingo-1.0.0-windows-x64.zip)**　[校验值](https://github.com/long-yi-2019/DropLingo/releases/download/v1.0.0/SHA256SUMS.txt) · [全部附件](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) · [从源码构建](docs/development.md#从源码开发)
+**[下载 DropLingo 1.1.0 · Windows x64](https://github.com/long-yi-2019/DropLingo/releases/download/v1.1.0/DropLingo-1.1.0-windows-x64.zip)**　[校验值](https://github.com/long-yi-2019/DropLingo/releases/download/v1.1.0/SHA256SUMS.txt) · [全部附件](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.1.0) · [从源码构建](docs/development.md#从源码开发)
 
-玩家只需下载 `DropLingo-1.0.0-windows-x64.zip`，文件名含 `source` 的压缩包供开发者使用。
+玩家只需下载 `DropLingo-1.1.0-windows-x64.zip`，文件名含 `source` 的压缩包供开发者使用。
 
 核对 SHA-256 后，将 ZIP **完整解压到新目录**，双击 `DropLingo.exe`。需要 WebView2，无需另装 Python 或 Ren’Py。当前便携版未做代码签名，[首次启动说明](docs/guide.md)包含运行时问题的处理方法。
 
-[V1.0.0 双游戏实测](docs/verification/v1.0.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
+[V1.1.0 发布回归](https://github.com/long-yi-2019/DropLingo/blob/main/docs/verification/v1.1.0/README.md) · [整作成本与译文盲评](docs/verification/v0.9.1/README.md)
 
-**从旧版升级**　V0.9.1 更新了提示词，旧模板的任务无法直接续传。请先在旧版完成长任务，再按[升级说明](docs/guide.md#续传与升级)备份工作区。
+**从旧版升级**　先[备份工作区与存档](docs/guide.md#续传与升级)。把原游戏目录添加到新版游戏库，扫描不收费。已有补丁时可先做[完整性检查](docs/guide.md#补全旧补丁中的界面文字)，按需补全遗漏的界面文字。
 
 > **已经有 `.dlpatch`？** 退出游戏，把补丁拖进[主窗口](docs/images/home.png)，选好游戏，核对版本和匹配条数后安装。全程离线，不用配置 API。也可以[导出补丁、恢复备份或卸载](docs/guide.md#离线安装和分享补丁)。
 

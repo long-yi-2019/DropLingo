@@ -33,13 +33,13 @@
 加载 `. ./scripts/dev-env.ps1` 后在脱敏仓库内开发。所有测试副本留在项目 `target` 内，保留的私人资料放在 Git 忽略的 `workspaces` 内。下列原生窗口用例使用隔离配置、自写英日样例和本机模拟接口。运行时不要操作测试窗口。
 
 ```powershell
-$app = 'dist/DropLingo-1.1.0-rc.1-windows-x64/DropLingo.exe'
+$app = 'dist/DropLingo-1.1.0-windows-x64/DropLingo.exe'
 node scripts/test-desktop.mjs $app --studio
 node scripts/test-desktop.mjs $app --displays
 node scripts/test-desktop.mjs $app --modes --upgrade-from dist/DropLingo-1.0.1-windows-x64/DropLingo.exe
 ```
 
-前端测试同时覆盖昼夜主题、游戏库、预览开关和专家任务。Rust 回归覆盖 Windows 缩略图、并发批次、拒译、修复与预览生命周期。正式发布前仍须执行完整发布清单。
+前端测试同时覆盖昼夜主题、游戏库、预览开关和专家任务。Rust 回归覆盖 Windows 缩略图、并发批次、拒译、修复与预览生命周期。发布时还需执行下方的引擎、打包及源码归档检查。
 
 ## V1.0.1 界面补全复测
 
@@ -110,7 +110,7 @@ python scripts/test-renpy.py --cli target/release/droplingo.exe
 python scripts/test-context-patch.py --cli target/release/droplingo.exe
 npm.cmd install --prefix .tools/desktop-test --ignore-scripts --no-audit --no-fund playwright-core@1
 node scripts/test-desktop.mjs
-# V1.1 预览版游戏库、窗口布局、昼夜切换。使用 D 盘隔离配置及自制样例
+# V1.1 游戏库、窗口布局、昼夜切换。使用 D 盘隔离配置及自制样例
 node scripts/test-library-desktop.mjs
 # 如果保留了 V1.0.0 便携版，可验证从旧版暂停后在当前版本继续
 node scripts/test-desktop.mjs --modes --upgrade-from dist/DropLingo-1.0.0-windows-x64/DropLingo.exe
@@ -118,15 +118,15 @@ node scripts/test-desktop.mjs --distributions --modes
 python -X utf8 scripts/test-release-gate.py
 python -X utf8 scripts/test-third-party.py
 python -X utf8 scripts/package.py
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --lookups
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --integrity
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --sharing
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --refusals
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --calibration
-node scripts/test-desktop.mjs dist/DropLingo-1.0.0-windows-x64/DropLingo.exe --repair
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --lookups
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --integrity
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --sharing
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --refusals
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --calibration
+node scripts/test-desktop.mjs dist/DropLingo-1.1.0-windows-x64/DropLingo.exe --repair
 ```
 
-打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.0.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。[v1.0.0](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) 对应构建提交 `d09c444`。
+打包时按[第三方清单](third-party.md)收集本地许可，检查桌面、命令行、配置、手册版本和包内文件，验证配套 SHA-256 后才在临时目录解压。可用 `python -X utf8 scripts/test-package.py dist/DropLingo-1.1.0-windows-x64.zip` 复查。摘要用于检查文件传输，不能证明发布者身份。[v1.0.0](https://github.com/long-yi-2019/DropLingo/releases/tag/v1.0.0) 对应构建提交 `d09c444`。
 
 从仓库根目录构建正式包前，在当前 PowerShell 设置以下变量，让 Rust 替换编译路径。使用单独的干净工作目录，按锁文件准备依赖和 SDK。自定义外部 Cargo 产物目录时请将 `assets/fonts` 放在 EXE 旁。常规源码目录和便携包的 `cli` 子目录可自动定位字体。
 
@@ -145,7 +145,7 @@ $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$($PWD.Path)=/droplingo" + [
 ```powershell
 . ./scripts/dev-env.ps1
 $commit = git rev-parse HEAD
-python -B -X utf8 scripts/test-webview.py dist/DropLingo-1.0.0-windows-x64/DropLingo.exe
+python -B -X utf8 scripts/test-webview.py dist/DropLingo-1.1.0-windows-x64/DropLingo.exe
 python -B -X utf8 scripts/test-release-source.py
 python -B -X utf8 scripts/release_source.py --commit $commit --output dist
 python -B -X utf8 scripts/test-third-party-sources.py

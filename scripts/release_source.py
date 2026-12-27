@@ -90,7 +90,11 @@ def verify_snapshot(bundle, prefix, commit, files):
 
         if not matches(data) and (b"\0" in data or not matches(data.replace(b"\r\n", b"\n"))):
             raise ValueError(f"Source content differs from commit: {path}")
-        if SENSITIVE.search(data):
+        # This public illustration carries C2PA manifest, instance and certificate
+        # UUIDs. Preserve the signed provenance only for this reviewed Git asset.
+        reviewed_art = (path == DESKTOP + "src/cafe.png" and hashlib.sha256(data).hexdigest()
+                        == "e206e5dbacc6da1ce678a86156b31e10ddaa208caef99458d9dd3327aa5a0e48")
+        if SENSITIVE.search(data) and not reviewed_art:
             raise ValueError(f"Review sensitive content in {path}")
         if b"\0" in data and not path.endswith((".png", ".ico", ".otf")):
             raise ValueError(f"Unexpected binary content in {path}")

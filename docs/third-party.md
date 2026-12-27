@@ -26,7 +26,7 @@
 | [webview2-rs 绑定](https://github.com/wravery/webview2-rs/blob/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE) 与[宏](https://github.com/wravery/webview2-rs/blob/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE) | 两个源码修订的 MIT 文本相同。[本地副本](../scripts/notices/webview2-rs.txt) SHA-256 为 `0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73`。锁定组件的源码修订变化时须再次核对。 |
 | [selectors](https://crates.io/crates/selectors) 和 [tauri-plugin](https://crates.io/crates/tauri-plugin) | 前者保留源码的 MPL-2.0 声明并附本地 cssparser 的同版许可全文，后者取同一仓库同一修订的 tauri 许可。 |
 
-## V1.0 分发复核
+## V1.1 分发复核
 
 | 随包内容 | 如何核对和提供源码 |
 |---|---|
@@ -49,6 +49,6 @@ python -B -X utf8 scripts/replay/test_sdk.py
 python -B -X utf8 scripts/package.py
 ```
 
-[源码生成器](../scripts/third_party_sources.py)检查上游归档摘要、两份 Cargo 锁文件和 SDK 子集，拒绝摘要不符的输入。输出在 `dist/third-party/`，包含 `DropLingo-1.0.0-third-party-sources.zip` 和校验文件。包内 `sources.json` 可核对上游链接、版本和每个文件的 SHA-256。它只收录本次选用的源码，完整编译仍需按上游说明准备工具链和其余依赖。
+[源码生成器](../scripts/third_party_sources.py)检查上游归档摘要、两份 Cargo 锁文件和 SDK 子集，拒绝摘要不符的输入。输出在 `dist/third-party/`，包含 `DropLingo-1.1.0-third-party-sources.zip` 和校验文件。包内 `sources.json` 可核对上游链接、版本和每个文件的 SHA-256。它只收录本次选用的源码，完整编译仍需按上游说明准备工具链和其余依赖。
 
 对外提供下载时，在同一版本页面一并放置便携包、对应项目源码、第三方源码附件及校验值。保留组件许可和来源，避免把项目的 GPL 授权或补丁输出例外套用到第三方材料。组件版本、编译方式或发布渠道变更时复核相关条款。当前记录只覆盖本次 Windows 构建，未从头重建全部上游二进制。

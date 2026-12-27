@@ -96,6 +96,20 @@ class SourceRelease(unittest.TestCase):
         folder = self.repo / self._testMethodName
         self.assertFalse(list(folder.glob("*.zip*")))
 
+    def test_preserves_reviewed_cafe_provenance(self):
+        name = DESKTOP + "src/cafe.png"
+        art = (ROOT / name).read_bytes()
+        result = self.run_cli(self.variant(name, art))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with ZipFile(self.repo / self._testMethodName / NAME) as z:
+            self.assertEqual(z.read(PREFIX + name), art)
+
+    def test_provenance_approval_is_bound_to_exact_bytes_and_path(self):
+        name = DESKTOP + "src/cafe.png"
+        art = (ROOT / name).read_bytes()
+        self.rejected(self.variant(name, art + b"changed"), "sensitive")
+        self.rejected(self.variant("elsewhere.png", art), "sensitive")
+
     def test_rejects_symbolic_revisions_and_non_commit_objects(self):
         for revision in ("HEAD", self.commit[:9], self.git("rev-parse", "HEAD^{tree}")):
             with self.subTest(revision=revision):

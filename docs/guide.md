@@ -1,6 +1,6 @@
 # DropLingo
 
-**Windows x64 · 1.1.0-rc.1 本地候选版**　完整解压到新目录，保留所有子目录，双击 `DropLingo.exe`。需要 WebView2。建议在游戏副本上先检查原有中文，再试译。升级前请看文末的“续传与升级”。自有代码采用 GPL 第 3 版（仅此版本）。许可文件为 `LICENSE` 和 `PATCH-EXCEPTION.txt`，第三方说明见 `THIRD_PARTY_NOTICES.txt`。
+**Windows x64 · 1.1.0**　完整解压到新目录，保留所有子目录，双击 `DropLingo.exe`。需要 WebView2。建议在游戏副本上先检查原有中文，再试译。升级前请看文末的“续传与升级”。自有代码采用 GPL 第 3 版（仅此版本）。许可文件为 `LICENSE` 和 `PATCH-EXCEPTION.txt`，第三方说明见 `THIRD_PARTY_NOTICES.txt`。
 
 **第一次启动**　先核对 ZIP 的 SHA-256，右键选择“全部解压”，不要直接在压缩包里运行。当前 Windows 便携版未做代码签名。请从项目官方渠道取得文件，遇到安全警告先核实来源，保留系统防护。双击后若提示 WebView2 不可用，请先确认目录中有 `WebView2Loader.dll`，再按需从[微软官网](https://developer.microsoft.com/microsoft-edge/webview2/)安装或修复 WebView2 Evergreen 运行时。无需安装开发工具。
 
@@ -8,9 +8,9 @@ Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离
 
 **适用范围**　选择游戏启动 EXE、项目目录或 `game` 目录。支持 UTF-8 源码 `.rpy`、散装 RPC2 编译脚本 `.rpyc`、标准 RPA-3.0 归档内的 `.rpyc` 和它们的混合布局。主要验证 Ren’Py 8.6.2，7.8.7 仅做定向测试，其他版本可能需要人工确认。只处理有权使用的标准、未加保护的游戏，建议先在完整副本上试用。
 
-## V1.1 预览版的游戏库
+## V1.1 游戏库
 
-以下操作适用于 V1.1 本地候选版。V1.0.0 仍按原流程使用。
+从 V1.0 升级时，第一次请添加原来的游戏目录。添加和扫描不会自动启动翻译。
 
 - **第一次添加**　拖入游戏启动 EXE 或文件夹，也可点左上角“添加游戏”。已有译稿时选原来的游戏目录或 EXE，等扫描结束后看补丁状态。扫描不调用模型，不会自动重译或启动游戏。
 - **再次打开**　左侧按置顶和最近打开排序，点放大镜可搜名字或路径。重启会重新扫描上次打开的游戏。翻译中可以查看其他游戏的摘要，暂停或结束后再切换。
@@ -245,7 +245,7 @@ Windows 上的 Ren’Py 汉化工具。**已有 `.dlpatch` 的玩家可直接离
 
 可先将解压目录下的 `tests\releases\hello\archive` 和 `tests\releases\japanese\mixed` 分别拖入桌面窗口。应各有 10 条待译文本，分别显示 1 和 2 个归档。混合样例应提示两个同名文件已被覆盖。每种语言还附有散装 `compiled` 样例和 `tests\games` 下的源码样例。样例仅含测试数据，游玩需要引擎。
 
-在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 1.1.0-rc.1`。
+在解压目录打开 PowerShell，执行以下命令可离线验证扫描、安装和撤回。首条命令应输出 `DropLingo 1.1.0`。
 
 ```powershell
 .\cli\droplingo.exe --version
