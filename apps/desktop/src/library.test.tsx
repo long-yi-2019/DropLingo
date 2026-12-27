@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import App from './App'
+import { version } from '../package.json'
 import { bridge, type Bridge, type Game } from './bridge'
 import type { Library, LibraryApi, LibraryEntry } from './library'
 
@@ -36,6 +37,11 @@ function mount(start: Library, overrides: Partial<Bridge> = {}, lib: Partial<Lib
   render(<App api={api} library={library} />)
   return { user: userEvent.setup(), scan, library, translate }
 }
+
+it('shows the build version on the empty shelf', async () => {
+  mount({ entries: [], lastPath: null })
+  expect(await screen.findByText('DropLingo · ' + version)).toBeTruthy()
+})
 
 it('opens the last game locally, searches and pins without running a translation', async () => {
   const { user, scan, library, translate } = mount(initial)

@@ -301,6 +301,9 @@
 @media (max-height: 660px) {
   .studio { grid-template-rows: 43px minmax(0, 1fr) }
   .studio-main .studio-cover { height: 88px }
+  /* Reserve space for the translation settings and the full status bar. */
+  .studio-main:has(.run-config) .studio-cover { height: 72px }
+  .studio-main > .page:has(.run-config) { gap: 6px }
   .studio-cover h2 { font-size: 29px }
   .studio-cover p { margin-top: 5px; font-size: 12px }
   .shelf-heading { margin-block: 5px }

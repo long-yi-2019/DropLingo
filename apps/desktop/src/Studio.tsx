@@ -10,6 +10,7 @@ import { describe, gameTitle, type LibraryEntry, type Shelf } from './library'
 import { ThemePicker } from './theme'
 import { Calico, type CalicoState } from './Calico'
 import { Artwork } from './Artwork'
+import { version as appVersion } from '../package.json'
 import './shell.css'
 
 const titleOf = { fast: '快速模式', quality: '质量模式', expert: '专家模式' }
@@ -195,7 +196,7 @@ export function Studio({ className, children, configured, mode, ...props }: Shel
       {children}
       <footer className="studio-foot">
         <span><Check size={14} />{props.cat === 'translating' ? '每批校验后自动保存，已发请求可能计费' : game ? '任务原文、译文和术语保存在本机，删除记录不会卸载补丁。' : '游戏与补丁由本机读取'}</span>
-        <span>{props.footer || 'DropLingo · 1.1 预览版'}</span>
+        <span>{props.footer || 'DropLingo · ' + appVersion}</span>
       </footer>
     </div>
   </div>

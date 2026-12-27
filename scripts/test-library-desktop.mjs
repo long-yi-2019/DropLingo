@@ -144,6 +144,8 @@ try {
   const japanese = await fixture('japanese', '夜行列車')
   await launch()
   await checkTheme('night')
+  const { version } = JSON.parse(await readFile(join(root, 'apps/desktop/package.json'), 'utf8'))
+  assert.equal(await page.locator('.studio-foot span').last().innerText(), 'DropLingo · ' + version)
   await shot('empty-night')
   await add(english)
   await manage(basename(english)).click()
